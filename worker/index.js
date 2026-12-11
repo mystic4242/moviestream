@@ -6,6 +6,7 @@ const ALLOWED = [
   /^\/movie\/(popular|top_rated|now_playing|upcoming)$/,
   /^\/tv\/(popular|top_rated|on_the_air|airing_today)$/,
   /^\/(movie|tv)\/\d+$/,
+  /^\/(movie|tv)\/\d+\/recommendations$/,
   /^\/tv\/\d+\/season\/\d+$/,
   /^\/search\/(multi|movie|tv)$/
 ];

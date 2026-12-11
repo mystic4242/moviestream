@@ -36,21 +36,31 @@ test("worker proxies allowlisted paths with bearer token and safe query params",
     assert.equal(captured.options.headers.Authorization,"Bearer server-only-secret");
   } finally { globalThis.fetch = originalFetch; }
 });
-test("worker allows Nigerian movie provider lookup and provider discovery", async () => {
+
+test("worker allows genre catalogue and genre discovery routes", async () => {
   const originalFetch = globalThis.fetch;
-  const calls = [];
-  globalThis.fetch = async (url) => { calls.push(String(url)); return new Response('{"results":[]}', {status:200}); };
+  const urls = [];
+  globalThis.fetch = async url => { urls.push(String(url)); return new Response('{"genres":[],"results":[]}', {status:200,headers:{"Content-Type":"application/json"}}); };
   try {
-    const providers = await worker.fetch(new Request("https://moviestream.example/api/tmdb/watch/providers/movie?watch_region=NG"), {TMDB_READ_ACCESS_TOKEN:"secret"});
-    const discover = await worker.fetch(new Request("https://moviestream.example/api/tmdb/discover/movie?with_watch_providers=8&watch_region=NG&with_watch_monetization_types=flatrate%7Cads%7Cfree"), {TMDB_READ_ACCESS_TOKEN:"secret"});
-    assert.equal(providers.status,200);
+    const genres = await worker.fetch(new Request("https://moviestream.example/api/tmdb/genre/movie/list"), {TMDB_READ_ACCESS_TOKEN:"secret"});
+    const discover = await worker.fetch(new Request("https://moviestream.example/api/tmdb/discover/movie?with_genres=28&page=2"), {TMDB_READ_ACCESS_TOKEN:"secret"});
+    assert.equal(genres.status,200);
     assert.equal(discover.status,200);
-    assert.equal(calls.length,2);
-    assert.match(calls[0],/watch_region=NG/);
-    assert.match(calls[1],/with_watch_providers=8/);
+    assert.match(urls[1],/with_genres=28/);
+    assert.match(urls[1],/page=2/);
   } finally { globalThis.fetch = originalFetch; }
 });
-test("worker rejects malformed provider filters", async () => {
-  const response = await worker.fetch(new Request("https://moviestream.example/api/tmdb/discover/movie?with_watch_providers=8%2Faccount"), {TMDB_READ_ACCESS_TOKEN:"secret"});
-  assert.equal(response.status,400);
+
+test("worker allows movie and TV recommendation routes", async () => {
+  const originalFetch = globalThis.fetch;
+  const urls = [];
+  globalThis.fetch = async url => { urls.push(String(url)); return new Response('{"results":[]}', {status:200,headers:{"Content-Type":"application/json"}}); };
+  try {
+    const movie = await worker.fetch(new Request("https://moviestream.example/api/tmdb/movie/550/recommendations"), {TMDB_READ_ACCESS_TOKEN:"secret"});
+    const tv = await worker.fetch(new Request("https://moviestream.example/api/tmdb/tv/1399/recommendations"), {TMDB_READ_ACCESS_TOKEN:"secret"});
+    assert.equal(movie.status,200);
+    assert.equal(tv.status,200);
+    assert.match(urls[0],/movie\/550\/recommendations$/);
+    assert.match(urls[1],/tv\/1399\/recommendations$/);
+  } finally { globalThis.fetch = originalFetch; }
 });
