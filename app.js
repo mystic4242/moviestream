@@ -9,22 +9,12 @@ const titleOf = (item) => item.title || item.name || "Untitled";
 const typeOf = (item) => item.media_type || (item.first_air_date ? "tv" : "movie");
 
 async function api(path) {
-  let response;
-  try { response = await fetch(`${API}${path}`, { headers: { Accept: "application/json" } }); }
-  catch { throw new Error("Could not reach MovieStream's catalogue Worker. Check your deployment URL and internet connection."); }
-  let data;
-  try { data = await response.json(); } catch { data = {}; }
+  const response = await fetch(`${API}${path}`, { headers: { Accept: "application/json" } });
   if (!response.ok) {
-    const detail = data.status_message || data.error || data.message;
-    const message = response.status === 503
-      ? "TMDB is not connected. Add TMDB_READ_ACCESS_TOKEN to your Cloudflare Worker secrets and redeploy."
-      : response.status === 401 || response.status === 403
-        ? `TMDB rejected the token (${response.status}). Check that you copied the TMDB API Read Access Token, not the API key.`
-        : `Catalogue request failed (${response.status})${detail ? `: ${detail}` : "."}`;
+    const message = response.status === 503 ? "Catalogue service is not configured yet." : `Catalogue request failed (${response.status}).`;
     throw new Error(message);
   }
-  if (data.success === false) throw new Error(data.status_message || "TMDB returned an API error.");
-  return data;
+  return response.json();
 }
 function toast(message) {
   const el = $("#toast"); el.textContent = message; el.classList.add("show");
@@ -34,12 +24,12 @@ function card(item) {
   const type = typeOf(item), id = Number(item.id);
   const saved = getWatchlist().some(x => x.id === id && x.type === type);
   const image = img(item.poster_path);
-  return `<article class="poster-card" data-id="${id}" data-type="${type}" tabindex="0" aria-label="${safeText(titleOf(item))}">
+  return `<article class="poster-card" data-id="${id}" data-type="${type}" data-open="${id}" tabindex="0" aria-label="Open ${safeText(titleOf(item))}">
     <div class="poster-image">${image ? `<img loading="lazy" src="${image}" alt="${safeText(titleOf(item))} poster" onerror="this.style.display='none'">` : ""}
       <button class="save-button ${saved ? "saved" : ""}" data-save="${id}" data-type="${type}" aria-label="${saved ? "Remove from" : "Add to"} watchlist">${saved ? "✓" : "+"}</button>
-      <div class="poster-overlay"><span class="poster-rating">${item.vote_average ? `★ ${Number(item.vote_average).toFixed(1)}` : ""}</span><span class="poster-year">${year(item.release_date || item.first_air_date)}</span><button class="quick-play" data-open="${id}" data-type="${type}" aria-label="View ${safeText(titleOf(item))}">▶</button></div>
+      <div class="poster-overlay"><button class="quick-play" data-open="${id}" data-type="${type}" aria-label="View ${safeText(titleOf(item))}">▶</button></div>
     </div><div class="poster-title">${safeText(titleOf(item))}</div>
-    <div class="poster-sub">${type === "tv" ? "Series" : "Movie"}</div>
+    <div class="poster-sub"><span>${year(item.release_date || item.first_air_date)}</span><span class="dot">•</span><span>${type === "tv" ? "Series" : "Movie"}</span>${item.vote_average ? `<span class="dot">•</span><span class="rating">★ ${Number(item.vote_average).toFixed(1)}</span>` : ""}</div>
   </article>`;
 }
 function renderList(target, items, empty = "Nothing to show yet.") {
@@ -62,7 +52,6 @@ async function loadHome() {
     const feature = (trending.results || []).find(x => x.backdrop_path && x.overview) || trending.results?.[0];
     renderHero(feature);
     renderList("#trending-row", (trending.results || []).filter(x => x.poster_path).slice(0,18));
-    renderList("#top10-row", (trending.results || []).filter(x => x.poster_path).slice(0,10));
     renderList("#popular-grid", (movies.results || []).filter(x => x.poster_path).slice(0,10));
     renderList("#tv-row", (tv.results || []).filter(x => x.poster_path).slice(0,16));
     renderContinue();
@@ -83,8 +72,8 @@ function renderHero(item) {
 }
 function showError(error) {
   $("#hero").classList.remove("skeleton-hero");
-  $("#hero").innerHTML = `<div class="hero-copy"><span class="eyebrow">MOVIESTREAM IS ALMOST READY</span><h1>Your next story is waiting.</h1><p class="hero-description">${safeText(error.message)} Check the Worker configuration, then retry.</p><button class="secondary-button" onclick="location.reload()">↻ Retry</button></div>`;
-  ["#trending-row","#top10-row","#popular-grid","#tv-row"].forEach(s => $(s).innerHTML = `<div class="empty-state"><strong>Movies could not load</strong>${safeText(error.message)}</div>`);
+  $("#hero").innerHTML = `<div class="hero-copy"><span class="eyebrow">MOVIESTREAM IS ALMOST READY</span><h1>Your next story is waiting.</h1><p class="hero-description">${safeText(error.message)} Add your TMDB commercial API token to the Worker environment, then reload.</p><button class="secondary-button" onclick="location.reload()">↻ Retry</button></div>`;
+  ["#trending-row","#popular-grid","#tv-row"].forEach(s => $(s).innerHTML = `<div class="empty-state"><strong>Catalogue unavailable</strong>Connect the catalogue service to load real titles.</div>`);
 }
 function renderContinue() {
   const items = JSON.parse(localStorage.getItem("ms-progress") || "[]");
@@ -172,28 +161,12 @@ function showWatchlist() {
   $("#watchlist-section").scrollIntoView({behavior:"smooth"});
 }
 function closeModal(){ $("#modal-backdrop").hidden=true; $("#player-container")?.replaceChildren(); }
-async function browseProvider(name) {
-  try {
-    const data = await api("/watch/providers/movie?watch_region=NG");
-    const aliases = { "Prime Video": ["prime video", "amazon prime video"], "Disney+": ["disney+", "disney plus"], "Apple TV+": ["apple tv", "apple tv plus"] };
-    const accepted = (aliases[name] || [name.toLowerCase()]).map(x => x.toLowerCase());
-    const match = (data.results || []).find(p => accepted.includes(p.provider_name.toLowerCase()));
-    if (!match) { toast(`${name} listings are not available for Nigeria in TMDB.`); return; }
-    state.currentView = "provider"; state.page = 1; state.query = "";
-    $("#results-section").hidden = false; $("#watchlist-section").hidden = true;
-    $("#filter-bar").hidden = true; $("#results-kicker").textContent = "STREAMING PROVIDER · NIGERIA";
-    $("#results-title").textContent = `${name} movies`;
-    const results = await api(`/discover/movie?with_watch_providers=${match.provider_id}&watch_region=NG&with_watch_monetization_types=flatrate|ads|free&sort_by=popularity.desc&page=1`);
-    state.lastResults = results.results || []; renderList("#results-grid", state.lastResults.filter(x=>x.poster_path), `No ${name} titles were returned for Nigeria.`);
-    $("#load-more").hidden = true;
-    $("#results-section").scrollIntoView({behavior:"smooth"});
-  } catch (error) { toast(error.message); }
-}
 document.addEventListener("click", e => {
-  const provider=e.target.closest("[data-provider]"); if(provider) browseProvider(provider.dataset.provider);
-  const dock=e.target.closest("[data-dock]"); if(dock){ const v=dock.dataset.dock; if(v==="watchlist") showWatchlist(); else if(v==="trending") discover("explore"); else if(v==="settings") { $("[data-modal=about]")?.click(); } else if(v==="home") { $("#results-section").hidden=true; $("#watchlist-section").hidden=true; window.scrollTo({top:0,behavior:"smooth"}); } else discover(v); }
-  const open=e.target.closest("[data-open]"); if(open) openDetail(Number(open.dataset.open),open.dataset.type);
-  const save=e.target.closest("[data-save]"); if(save) { e.stopPropagation(); toggleSave(Number(save.dataset.save),save.dataset.type); }
+  // Handle nested controls first so a watchlist click never opens the parent card.
+  const save=e.target.closest("[data-save]");
+  if(save) { e.stopPropagation(); toggleSave(Number(save.dataset.save),save.dataset.type); return; }
+  const open=e.target.closest("[data-open]");
+  if(open) { openDetail(Number(open.dataset.open),open.dataset.type); return; }
   const view=e.target.closest("[data-view]"); if(view) discover(view.dataset.view);
   const scroll=e.target.closest("[data-scroll]"); if(scroll) $( "#"+scroll.dataset.scroll).scrollBy({left:Number(scroll.dataset.dir)*500,behavior:"smooth"});
   if(e.target.closest("[data-close]") || e.target.id==="modal-backdrop") closeModal();
@@ -207,5 +180,11 @@ $("#search-input").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.
 $("#watchlist-open").addEventListener("click",showWatchlist);
 $("#load-more").addEventListener("click",()=>state.currentView==="search"?search(state.query,state.page+1):discover(state.currentView,state.page+1));
 $("#filter-bar").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("selected",x===b));applyFilter();});
-document.addEventListener("keydown",e=>{if(e.key==="/" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search-input").focus();}if(e.key==="Escape")closeModal();});
+document.addEventListener("keydown",e=>{
+  if(e.key==="/" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search-input").focus();}
+  if(e.key==="Escape")closeModal();
+  if((e.key==="Enter" || e.key===" ") && e.target.matches(".poster-card[data-open]")){
+    e.preventDefault(); openDetail(Number(e.target.dataset.open),e.target.dataset.type);
+  }
+});
 loadHome();
