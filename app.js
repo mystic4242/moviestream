@@ -1,190 +1,79 @@
 import { movieEmbedUrl, tvEmbedUrl, posterUrl, safeText } from "./lib.js";
 
 const API = "/api/tmdb";
-const state = { page: 1, query: "", filter: "all", currentView: "home", currentItem: null, toastTimer: null };
-const $ = (s) => document.querySelector(s);
-const img = (path, size = "w500") => posterUrl(path, size);
-const year = (date) => date ? String(date).slice(0,4) : "—";
-const titleOf = (item) => item.title || item.name || "Untitled";
-const typeOf = (item) => item.media_type || (item.first_air_date ? "tv" : "movie");
-
-async function api(path) {
-  const response = await fetch(`${API}${path}`, { headers: { Accept: "application/json" } });
-  if (!response.ok) {
-    const message = response.status === 503 ? "Catalogue service is not configured yet." : `Catalogue request failed (${response.status}).`;
-    throw new Error(message);
-  }
+const state = { page:1, query:"", filter:"all", currentView:"home", currentItem:null, toastTimer:null, featured:[], featuredIndex:0, genres:[], activeGenre:null, lastResults:[] };
+const $ = s => document.querySelector(s);
+const img = (path,size="w500") => posterUrl(path,size);
+const year = date => date ? String(date).slice(0,4) : "—";
+const titleOf = item => item.title || item.name || "Untitled";
+const typeOf = item => item.media_type || (item.first_air_date ? "tv" : "movie");
+async function api(path){
+  const response=await fetch(`${API}${path}`,{headers:{Accept:"application/json"}});
+  if(!response.ok){let detail="";try{detail=(await response.json()).error||""}catch{};throw new Error(detail || (response.status===503?"Catalogue service is not configured yet.":`Catalogue request failed (${response.status}).`));}
   return response.json();
 }
-function toast(message) {
-  const el = $("#toast"); el.textContent = message; el.classList.add("show");
-  clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>el.classList.remove("show"),2300);}
+function getWatchlist(){try{return JSON.parse(localStorage.getItem("ms-watchlist")||"[]")}catch{return[]}}
+function saveWatchlist(items){localStorage.setItem("ms-watchlist",JSON.stringify(items.slice(0,100)))}
+function getHistory(){try{return JSON.parse(localStorage.getItem("ms-progress")||"[]")}catch{return[]}}
+function card(item){
+  const type=typeOf(item),id=Number(item.id),saved=getWatchlist().some(x=>x.id===id&&x.type===type),image=img(item.poster_path);
+  return `<article class="poster-card" data-open="${id}" data-type="${type}" tabindex="0" aria-label="Open ${safeText(titleOf(item))}"><div class="poster-image">${image?`<img loading="lazy" src="${image}" alt="${safeText(titleOf(item))} poster" onerror="this.style.display='none'">`:""}<span class="poster-rating"><b>★</b> ${Number(item.vote_average||0).toFixed(1)}</span><button class="save-button ${saved?"saved":""}" data-save="${id}" data-type="${type}" aria-label="${saved?"Remove from":"Add to"} watchlist">${saved?"✓":"+"}</button><div class="poster-overlay"><button class="quick-play" data-open="${id}" data-type="${type}" aria-label="View ${safeText(titleOf(item))}">▶</button></div></div><div class="poster-title">${safeText(titleOf(item))}</div><div class="poster-sub"><span>${year(item.release_date||item.first_air_date)}</span><span class="dot">•</span><span>${type==="tv"?"Series":"Movie"}</span></div></article>`;
 }
-function card(item) {
-  const type = typeOf(item), id = Number(item.id);
-  const saved = getWatchlist().some(x => x.id === id && x.type === type);
-  const image = img(item.poster_path);
-  return `<article class="poster-card" data-id="${id}" data-type="${type}" data-open="${id}" tabindex="0" aria-label="Open ${safeText(titleOf(item))}">
-    <div class="poster-image">${image ? `<img loading="lazy" src="${image}" alt="${safeText(titleOf(item))} poster" onerror="this.style.display='none'">` : ""}
-      <button class="save-button ${saved ? "saved" : ""}" data-save="${id}" data-type="${type}" aria-label="${saved ? "Remove from" : "Add to"} watchlist">${saved ? "✓" : "+"}</button>
-      <div class="poster-overlay"><button class="quick-play" data-open="${id}" data-type="${type}" aria-label="View ${safeText(titleOf(item))}">▶</button></div>
-    </div><div class="poster-title">${safeText(titleOf(item))}</div>
-    <div class="poster-sub"><span>${year(item.release_date || item.first_air_date)}</span><span class="dot">•</span><span>${type === "tv" ? "Series" : "Movie"}</span>${item.vote_average ? `<span class="dot">•</span><span class="rating">★ ${Number(item.vote_average).toFixed(1)}</span>` : ""}</div>
-  </article>`;
+function renderList(target,items,empty="Nothing to show yet."){const el=$(target);el.innerHTML=items?.length?items.map(card).join(""):`<div class="empty-state"><strong>It's quiet in here.</strong>${safeText(empty)}</div>`;}
+function toggleSave(id,type){const list=getWatchlist(),exists=list.some(x=>x.id===id&&x.type===type),next=exists?list.filter(x=>!(x.id===id&&x.type===type)):[...list,{id,type}];saveWatchlist(next);toast(exists?"Removed from My List":"Added to My List");document.querySelectorAll(`.save-button[data-save="${id}"][data-type="${type}"]`).forEach(b=>{b.classList.toggle("saved",!exists);b.textContent=exists?"+":"✓"});}
+function renderHero(item){if(!item)return;const hero=$("#hero"),type=typeOf(item),id=Number(item.id),backdrop=img(item.backdrop_path,"original");hero.classList.remove("skeleton-hero");hero.style.backgroundImage=backdrop?`url("${backdrop}")`:"";hero.innerHTML=`<div class="hero-copy"><span class="eyebrow">FEATURED • ${type==="tv"?"SERIES":"MOVIE"}</span><h1>${safeText(titleOf(item))}</h1><div class="hero-meta"><span class="rating">★ ${Number(item.vote_average||0).toFixed(1)}</span><span>${year(item.release_date||item.first_air_date)}</span><span>${type==="tv"?"TV Series":"Movie"}</span></div><p class="hero-description">${safeText(item.overview||"A story worth discovering.")}</p><div class="hero-actions"><button class="primary-button" data-open="${id}" data-type="${type}">▶ &nbsp; Watch Now</button><button class="secondary-button" data-save="${id}" data-type="${type}">＋ &nbsp; Add to List</button></div></div><button class="hero-arrow prev" id="hero-prev" aria-label="Previous featured title">‹</button><button class="hero-arrow next" id="hero-next" aria-label="Next featured title">›</button><div class="hero-dots" id="hero-dots">${state.featured.slice(0,5).map((_,i)=>`<button class="hero-dot ${i===state.featuredIndex?"active":""}" data-hero-index="${i}" aria-label="Show featured title ${i+1}"></button>`).join("")}</div>`;}
+function moveHero(dir){if(!state.featured.length)return;state.featuredIndex=(state.featuredIndex+dir+Math.min(5,state.featured.length))%Math.min(5,state.featured.length);renderHero(state.featured[state.featuredIndex]);}
+function renderTop10(items){const list=items.slice(0,10);$("#top10-row").innerHTML=list.length?list.map((item,i)=>`<div class="rank-card"><span class="rank-number">${i+1}</span>${card(item)}</div>`).join(""):`<div class="empty-state">No rankings available.</div>`;}
+async function loadHome(){
+  try{
+    const [trending,movies,tv]=await Promise.all([api("/trending/all/week"),api("/movie/popular"),api("/tv/popular")]);
+    const trendingItems=(trending.results||[]).filter(x=>x.poster_path),featured=(trending.results||[]).filter(x=>x.backdrop_path&&x.overview);
+    state.featured=featured.length?featured:trendingItems;state.featuredIndex=0;renderHero(state.featured[0]);
+    renderList("#trending-row",trendingItems.slice(0,18));
+    renderTop10(trendingItems.slice(0,10));
+    renderList("#popular-grid",(movies.results||[]).filter(x=>x.poster_path).slice(0,10));
+    renderList("#tv-row",(tv.results||[]).filter(x=>x.poster_path).slice(0,16));renderContinue();
+  }catch(error){showError(error);}
 }
-function renderList(target, items, empty = "Nothing to show yet.") {
-  const el = $(target);
-  el.innerHTML = items?.length ? items.map(card).join("") : `<div class="empty-state"><strong>It's quiet in here.</strong>${safeText(empty)}</div>`;
+function showError(error){$("#hero").classList.remove("skeleton-hero");$("#hero").innerHTML=`<div class="hero-copy"><span class="eyebrow">MOVIESTREAM</span><h1>Your next story is waiting.</h1><p class="hero-description">${safeText(error.message)}</p><button class="secondary-button" id="retry-home">↻ Retry</button></div>`;["#trending-row","#top10-row","#popular-grid","#tv-row"].forEach(s=>$(s).innerHTML=`<div class="empty-state"><strong>Catalogue unavailable</strong>Try again in a moment.</div>`);}
+async function renderContinue(){const saved=getHistory();if(!saved.length)return;$("#continue-section").hidden=false;const items=await Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#continue-row",items.filter(Boolean),"Watch a title and it will appear here.");}
+async function openDetail(id,type){try{const item=await api(`/${type}/${id}?append_to_response=credits,videos`);state.currentItem={...item,media_type:type};showDetail(state.currentItem);}catch(error){toast(error.message);}}
+function showDetail(item){
+  const type=typeOf(item),id=Number(item.id),backdrop=img(item.backdrop_path,"original"),saved=getWatchlist().some(x=>x.id===id&&x.type===type),content=$("#detail-content");
+  content.innerHTML=`<div class="detail-backdrop" style="${backdrop?`background-image:url('${backdrop}')`:""}"><div class="detail-head"><span class="eyebrow">${type==="tv"?"SERIES":"MOVIE"} DETAILS</span><h2>${safeText(titleOf(item))}</h2><div class="detail-meta"><span class="rating">★ ${Number(item.vote_average||0).toFixed(1)}</span><span>${year(item.release_date||item.first_air_date)}</span><span>${type==="tv"?`${item.number_of_seasons||1} seasons`:(item.runtime?`${item.runtime} min`:"Feature film")}</span></div></div></div><div class="detail-body"><p class="detail-overview">${safeText(item.overview||"No synopsis is available for this title.")}</p><div class="detail-actions"><button class="primary-button" id="start-play">▶ &nbsp; ${type==="tv"?"Watch Episode":"Watch Now"}</button><button class="secondary-button" id="detail-save">${saved?"✓ Saved":"＋ Add to List"}</button></div>${type==="tv"?`<div class="episode-picker"><select id="season-select" aria-label="Season">${Array.from({length:Math.min(item.number_of_seasons||1,40)},(_,i)=>`<option value="${i+1}">Season ${i+1}</option>`).join("")}</select><select id="episode-select" aria-label="Episode"><option value="1">Episode 1</option></select></div>`:""}<div id="player-container"></div><p class="detail-overview">${safeText((item.genres||[]).map(g=>g.name).join(" · "))}</p></div>`;
+  $("#modal-backdrop").hidden=false;$("#detail-save").addEventListener("click",()=>{toggleSave(id,type);$("#detail-save").textContent=getWatchlist().some(x=>x.id===id&&x.type===type)?"✓ Saved":"＋ Add to List";});
+  $("#start-play").addEventListener("click",()=>play(item,Number($("#season-select")?.value||1),Number($("#episode-select")?.value||1)));
+  if(type==="tv")$("#season-select").addEventListener("change",e=>loadEpisodes(id,Number(e.target.value)));
 }
-function getWatchlist() { try { return JSON.parse(localStorage.getItem("ms-watchlist") || "[]"); } catch { return []; } }
-function saveWatchlist(items) { localStorage.setItem("ms-watchlist", JSON.stringify(items.slice(0,100))); }
-function toggleSave(id, type) {
-  const list = getWatchlist(), exists = list.some(x => x.id === id && x.type === type);
-  const next = exists ? list.filter(x => !(x.id === id && x.type === type)) : [...list, {id,type}];
-  saveWatchlist(next); toast(exists ? "Removed from watchlist" : "Added to watchlist");
-  document.querySelectorAll(`.save-button[data-save="${id}"][data-type="${type}"]`).forEach(b => { b.classList.toggle("saved", !exists); b.textContent = exists ? "+" : "✓"; });
-}
-async function loadHome() {
-  try {
-    const [trending, movies, tv] = await Promise.all([
-      api("/trending/all/week"), api("/movie/popular"), api("/tv/popular")
-    ]);
-    const feature = (trending.results || []).find(x => x.backdrop_path && x.overview) || trending.results?.[0];
-    renderHero(feature);
-    renderList("#trending-row", (trending.results || []).filter(x => x.poster_path).slice(0,18));
-    renderList("#popular-grid", (movies.results || []).filter(x => x.poster_path).slice(0,10));
-    renderList("#tv-row", (tv.results || []).filter(x => x.poster_path).slice(0,16));
-    renderContinue();
-  } catch (error) {
-    showError(error);
-  }
-}
-function renderHero(item) {
-  const hero = $("#hero");
-  if (!item) return;
-  const type = typeOf(item), id = Number(item.id);
-  hero.classList.remove("skeleton-hero");
-  hero.style.backgroundImage = item.backdrop_path ? `url("${img(item.backdrop_path, "original")}")` : "";
-  hero.innerHTML = `<div class="hero-copy"><span class="eyebrow">FEATURED • ${type === "tv" ? "SERIES" : "MOVIE"}</span>
-    <h1>${safeText(titleOf(item))}</h1><div class="hero-meta"><span class="rating">★ ${Number(item.vote_average || 0).toFixed(1)}</span><span>${year(item.release_date || item.first_air_date)}</span><span>${type === "tv" ? "Series" : "Movie"}</span></div>
-    <p class="hero-description">${safeText(item.overview || "A story worth discovering.")}</p>
-    <div class="hero-actions"><button class="primary-button" data-open="${id}" data-type="${type}">▶ &nbsp; Explore title</button><button class="secondary-button" data-save="${id}" data-type="${type}">＋ Watchlist</button></div></div>`;
-}
-function showError(error) {
-  $("#hero").classList.remove("skeleton-hero");
-  $("#hero").innerHTML = `<div class="hero-copy"><span class="eyebrow">MOVIESTREAM IS ALMOST READY</span><h1>Your next story is waiting.</h1><p class="hero-description">${safeText(error.message)} Add your TMDB commercial API token to the Worker environment, then reload.</p><button class="secondary-button" onclick="location.reload()">↻ Retry</button></div>`;
-  ["#trending-row","#popular-grid","#tv-row"].forEach(s => $(s).innerHTML = `<div class="empty-state"><strong>Catalogue unavailable</strong>Connect the catalogue service to load real titles.</div>`);
-}
-function renderContinue() {
-  const items = JSON.parse(localStorage.getItem("ms-progress") || "[]");
-  if (!items.length) return;
-  $("#continue-section").hidden = false;
-  renderList("#continue-row", items);
-}
-async function openDetail(id, type) {
-  try {
-    const item = await api(`/${type}/${id}?append_to_response=credits,videos`);
-    state.currentItem = {...item, media_type:type};
-    showDetail(state.currentItem);
-  } catch (error) { toast(error.message); }
-}
-function showDetail(item) {
-  const type = typeOf(item), id = Number(item.id), backdrop = img(item.backdrop_path, "original");
-  const saved = getWatchlist().some(x => x.id === id && x.type === type);
-  const content = $("#detail-content");
-  content.innerHTML = `<div class="detail-backdrop" style="${backdrop ? `background-image:url('${backdrop}')` : ""}"><div class="detail-head"><span class="eyebrow">${type === "tv" ? "SERIES" : "MOVIE"} DETAILS</span><h2>${safeText(titleOf(item))}</h2><div class="detail-meta"><span class="rating">★ ${Number(item.vote_average || 0).toFixed(1)}</span><span>${year(item.release_date || item.first_air_date)}</span><span>${type === "tv" ? `${item.number_of_seasons || 1} seasons` : (item.runtime ? `${item.runtime} min` : "Feature film")}</span></div></div></div>
-    <div class="detail-body"><p class="detail-overview">${safeText(item.overview || "No synopsis is available for this title.")}</p>
-    <div class="detail-actions"><button class="primary-button" id="start-play">▶ &nbsp; ${type === "tv" ? "Watch episode" : "Watch now"}</button><button class="secondary-button" id="detail-save">${saved ? "✓ Saved" : "＋ Watchlist"}</button></div>
-    ${type === "tv" ? `<div class="episode-picker"><select id="season-select" aria-label="Season">${Array.from({length:Math.min(item.number_of_seasons || 1,40)},(_,i)=>`<option value="${i+1}">Season ${i+1}</option>`).join("")}</select><select id="episode-select" aria-label="Episode"><option value="1">Episode 1</option></select></div>` : ""}
-    <div id="player-container"></div>
-    <p class="detail-overview">${safeText((item.genres || []).map(g=>g.name).join(" · "))}</p></div>`;
-  $("#modal-backdrop").hidden = false;
-  $("#detail-save").addEventListener("click", () => { toggleSave(id,type); $("#detail-save").textContent = getWatchlist().some(x=>x.id===id&&x.type===type) ? "✓ Saved" : "＋ Watchlist"; });
-  $("#start-play").addEventListener("click", () => {
-    const season = Number($("#season-select")?.value || 1), episode = Number($("#episode-select")?.value || 1);
-    play(item, season, episode);
-  });
-  if (type === "tv") $("#season-select").addEventListener("change", async e => loadEpisodes(id, Number(e.target.value)));
-}
-async function loadEpisodes(id, season) {
-  const select = $("#episode-select"); if (!select) return;
-  select.innerHTML = `<option>Loading episodes…</option>`;
-  try {
-    const data = await api(`/tv/${id}/season/${season}`);
-    select.innerHTML = (data.episodes || []).map(ep=>`<option value="${ep.episode_number}">Episode ${ep.episode_number}: ${safeText(ep.name || "")}</option>`).join("") || `<option value="1">Episode 1</option>`;
-  } catch { select.innerHTML = `<option value="1">Episode 1</option>`; }
-}
-function play(item, season=1, episode=1) {
-  const type = typeOf(item), id = Number(item.id);
-  const src = type === "tv" ? tvEmbedUrl(id,season,episode) : movieEmbedUrl(id);
-  const container = $("#player-container");
-  container.innerHTML = `<div class="player-wrap"><iframe src="${src}" title="${safeText(titleOf(item))} player" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
-  const progress = JSON.parse(localStorage.getItem("ms-progress") || "[]").filter(x=>!(x.id===id&&x.media_type===type));
-  progress.unshift({...item, media_type:type}); localStorage.setItem("ms-progress",JSON.stringify(progress.slice(0,12)));
-  $("#continue-section").hidden = false;
-}
-async function discover(view, page=1) {
-  state.currentView=view; state.page=page; state.query="";
-  $("#results-section").hidden=false; $("#watchlist-section").hidden=true;
-  $("#results-title").textContent = view === "tv" ? "Popular series" : view === "movies" ? "Popular movies" : "Explore titles";
-  $("#results-kicker").textContent = view === "tv" ? "SERIES" : "MOVIE NIGHT";
-  $("#filter-bar").hidden = false;
-  try {
-    const endpoint = view === "tv" ? "/tv/popular" : view === "movies" ? "/movie/popular" : "/trending/all/week";
-    const data = await api(`${endpoint}?page=${page}`);
-    state.lastResults = page > 1 ? [...(state.lastResults || []), ...(data.results || [])] : (data.results || []);
-    renderList("#results-grid", state.lastResults.filter(x=>x.poster_path));
-    $("#load-more").hidden = !(data.page < data.total_pages);
-  } catch(error) { $("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`; }
-  document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
-  $("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
-}
-async function search(query, page=1) {
-  state.query=query; state.page=page; state.currentView="search";
-  $("#results-section").hidden=false; $("#watchlist-section").hidden=true; $("#filter-bar").hidden=false;
-  $("#results-kicker").textContent="FIND YOUR NEXT WATCH"; $("#results-title").textContent=`Results for “${query}”`;
-  try {
-    const data=await api(`/search/multi?query=${encodeURIComponent(query)}&page=${page}`);
-    state.lastResults = page > 1 ? [...(state.lastResults || []), ...(data.results || [])] : (data.results || []);
-    applyFilter();
-    $("#load-more").hidden=!(data.page<data.total_pages);
-  } catch(error) { $("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`; }
-  $("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
-}
-function applyFilter() {
-  const items=(state.lastResults||[]).filter(x=>x.poster_path && (state.filter==="all" || typeOf(x)===state.filter));
-  renderList("#results-grid",items,"Try another title or switch the filter.");
-}
-function showWatchlist() {
-  $("#results-section").hidden=true; $("#watchlist-section").hidden=false;
-  const saved=getWatchlist(); Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null))).then(items=>renderList("#watchlist-grid",items.filter(Boolean)));
-  $("#watchlist-section").scrollIntoView({behavior:"smooth"});
-}
-function closeModal(){ $("#modal-backdrop").hidden=true; $("#player-container")?.replaceChildren(); }
-document.addEventListener("click", e => {
-  // Handle nested controls first so a watchlist click never opens the parent card.
-  const save=e.target.closest("[data-save]");
-  if(save) { e.stopPropagation(); toggleSave(Number(save.dataset.save),save.dataset.type); return; }
-  const open=e.target.closest("[data-open]");
-  if(open) { openDetail(Number(open.dataset.open),open.dataset.type); return; }
-  const view=e.target.closest("[data-view]"); if(view) discover(view.dataset.view);
-  const scroll=e.target.closest("[data-scroll]"); if(scroll) $( "#"+scroll.dataset.scroll).scrollBy({left:Number(scroll.dataset.dir)*500,behavior:"smooth"});
-  if(e.target.closest("[data-close]") || e.target.id==="modal-backdrop") closeModal();
-  if(e.target.closest('[data-modal="about"]')) {
-    $("#detail-content").innerHTML=`<div class="about-copy"><span class="eyebrow">THE CREDITS</span><h2>About MovieStream</h2><p>MovieStream is an independent discovery interface. Playback is provided by the authorized AniMate Embed service.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Movie and TV data: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database (TMDB)</a>.</p><p>MovieStream is not affiliated with TMDB.</p></div>`;
-    $("#modal-backdrop").hidden=false;
-  }
+async function loadEpisodes(id,season){const select=$("#episode-select");if(!select)return;select.innerHTML="<option>Loading episodes…</option>";try{const data=await api(`/tv/${id}/season/${season}`);select.innerHTML=(data.episodes||[]).map(ep=>`<option value="${ep.episode_number}">Episode ${ep.episode_number}: ${safeText(ep.name||"")}</option>`).join("")||"<option value=\"1\">Episode 1</option>";}catch{select.innerHTML="<option value=\"1\">Episode 1</option>";}}
+function play(item,season=1,episode=1){const type=typeOf(item),id=Number(item.id),src=type==="tv"?tvEmbedUrl(id,season,episode):movieEmbedUrl(id),container=$("#player-container");container.innerHTML=`<div class="player-wrap"><iframe src="${src}" title="${safeText(titleOf(item))} player" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;const progress=getHistory().filter(x=>!(x.id===id&&x.type===type));progress.unshift({id,type});localStorage.setItem("ms-progress",JSON.stringify(progress.slice(0,12)));$("#continue-section").hidden=false;}
+function setSections(view){["#hero","#continue-section","#trending-section","#top10-section","#popular-section","#tv-section","#results-section","#watchlist-section","#history-section"].forEach(s=>$(s).hidden=true);if(view==="home"){["#hero","#trending-section","#top10-section","#popular-section","#tv-section"].forEach(s=>$(s).hidden=false);if(getHistory().length)$("#continue-section").hidden=false;}else if(view==="watchlist")$("#watchlist-section").hidden=false;else if(view==="history")$("#history-section").hidden=false;else $("#results-section").hidden=false;}
+async function discover(view,page=1){state.currentView=view;state.page=page;state.query="";state.activeGenre=null;setSections(view);$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;$("#results-title").textContent=({tv:"Popular TV Shows",movies:"Popular Movies",trending:"Trending This Week",toprated:"Top Rated",popular:"Popular Movies",genres:"Browse by Genre"})[view]||"Explore titles";$("#results-kicker").textContent="DISCOVER";try{let endpoint=view==="tv"?"/tv/popular":view==="toprated"?"/movie/top_rated":view==="trending"?"/trending/all/week":view==="genres"?"/movie/popular":"/movie/popular";const data=await api(`${endpoint}?page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];if(view==="toprated"||view==="trending")state.filter="all";applyFilter();$("#load-more").hidden=!(data.page<data.total_pages);if(view==="genres")await loadGenres();}catch(error){$("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`;}updateNav(view);if(page===1)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});}
+async function loadGenres(){try{const data=await api("/genre/movie/list");state.genres=data.genres||[];$("#genre-chips").hidden=false;$("#genre-chips").innerHTML=state.genres.map(g=>`<button class="genre-chip" data-genre="${g.id}">${safeText(g.name)}</button>`).join("");}catch{}}
+async function genreSearch(id,page=1){state.activeGenre=id;state.page=page;document.querySelectorAll(".genre-chip").forEach(b=>b.classList.toggle("selected",Number(b.dataset.genre)===id));try{const data=await api(`/discover/movie?with_genres=${id}&page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];renderList("#results-grid",state.lastResults.filter(x=>x.poster_path));$("#load-more").hidden=!(data.page<data.total_pages);}catch(e){toast(e.message);}}
+async function search(query,page=1){state.query=query;state.page=page;state.currentView="search";setSections("search");$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;$("#results-kicker").textContent="FIND YOUR NEXT WATCH";$("#results-title").textContent=`Results for “${query}”`;try{const data=await api(`/search/multi?query=${encodeURIComponent(query)}&page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];applyFilter();$("#load-more").hidden=!(data.page<data.total_pages);}catch(error){$("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`;}updateNav("search");$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});}
+function applyFilter(){const items=state.lastResults.filter(x=>x.poster_path&&(state.filter==="all"||typeOf(x)===state.filter));renderList("#results-grid",items,"Try another title or switch the filter.");}
+async function showWatchlist(){state.currentView="watchlist";setSections("watchlist");const saved=getWatchlist();const items=await Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#watchlist-grid",items.filter(Boolean),"Titles you save will appear here.");updateNav("watchlist");$("#watchlist-section").scrollIntoView({behavior:"smooth"});}
+async function showHistory(){state.currentView="history";setSections("history");const items=await Promise.all(getHistory().map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#history-grid",items.filter(Boolean),"Start watching a title and it will appear here.");updateNav("history");$("#history-section").scrollIntoView({behavior:"smooth"});}
+function updateNav(view){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view||(view==="popular"&&b.dataset.view==="movies")||(view==="toprated"&&b.dataset.view==="trending")));}
+function closeModal(){$("#modal-backdrop").hidden=true;$("#player-container")?.replaceChildren();}
+
+document.addEventListener("click",e=>{
+  const save=e.target.closest("[data-save]");if(save){e.stopPropagation();toggleSave(Number(save.dataset.save),save.dataset.type);return;}
+  const open=e.target.closest("[data-open]");if(open){openDetail(Number(open.dataset.open),open.dataset.type);return;}
+  const genre=e.target.closest("[data-genre]");if(genre){genreSearch(Number(genre.dataset.genre));return;}
+  const heroDot=e.target.closest("[data-hero-index]");if(heroDot){state.featuredIndex=Number(heroDot.dataset.heroIndex);renderHero(state.featured[state.featuredIndex]);return;}
+  const view=e.target.closest("[data-view]");if(view){const v=view.dataset.view;if(v==="watchlist")showWatchlist();else if(v==="history")showHistory();else if(v==="home"){state.currentView="home";setSections("home");updateNav("home");window.scrollTo({top:0,behavior:"smooth"});}else discover(v);return;}
+  if(e.target.closest("#hero-prev")){moveHero(-1);return;}if(e.target.closest("#hero-next")){moveHero(1);return;}
+  if(e.target.closest("#retry-home")){loadHome();return;}
+  if(e.target.closest("[data-close]")||e.target.id==="modal-backdrop"){closeModal();return;}
+  if(e.target.closest('[data-modal="about"]')){$("#detail-content").innerHTML=`<div class="about-copy"><span class="eyebrow">THE CREDITS</span><h2>About MovieStream</h2><p>MovieStream is an independent movie discovery interface. Playback is provided by the configured AniMate Embed service.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Movie and TV data: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database (TMDB)</a>.</p></div>`;$("#modal-backdrop").hidden=false;return;}
 });
 $("#search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("#search-input").value.trim();if(q.length>1)search(q);});
 $("#search-input").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";e.target.blur();}});
 $("#watchlist-open").addEventListener("click",showWatchlist);
-$("#load-more").addEventListener("click",()=>state.currentView==="search"?search(state.query,state.page+1):discover(state.currentView,state.page+1));
+$("#load-more").addEventListener("click",()=>state.currentView==="search"?search(state.query,state.page+1):state.activeGenre?genreSearch(state.activeGenre,state.page+1):discover(state.currentView,state.page+1));
 $("#filter-bar").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("selected",x===b));applyFilter();});
-document.addEventListener("keydown",e=>{
-  if(e.key==="/" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search-input").focus();}
-  if(e.key==="Escape")closeModal();
-  if((e.key==="Enter" || e.key===" ") && e.target.matches(".poster-card[data-open]")){
-    e.preventDefault(); openDetail(Number(e.target.dataset.open),e.target.dataset.type);
-  }
-});
+document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search-input").focus();}if(e.key==="Escape")closeModal();if((e.key==="Enter"||e.key===" ")&&e.target.matches(".poster-card[data-open]")){e.preventDefault();openDetail(Number(e.target.dataset.open),e.target.dataset.type);}});
 loadHome();

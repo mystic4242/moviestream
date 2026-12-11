@@ -1,18 +1,35 @@
-# MovieStream test report
+# MovieStream redesign — test report
 
-Last checked: 2026-12-11
+Date: 2026-12-11
 
 ## Automated checks
 
-- JavaScript syntax: `app.js` and `worker/index.js` — passed.
-- Node test suite: 12 tests passed, 0 failed.
-- Coverage includes playback URL construction and validation, poster URL validation, HTML escaping, Worker asset fallback, HTTP method restrictions, missing-token handling, API allowlisting, Bearer token forwarding, safe query filtering, Nigerian provider lookup/discovery, and provider-filter validation.
+- `node --check app.js` — passed
+- `node --check worker/index.js` — passed
+- `npm test` — 11/11 passed
 
-## Not verified in this environment
+Coverage includes:
 
-- A live TMDB token and live upstream responses.
-- Cloudflare deployment configuration and production secret availability.
-- Real provider catalogue availability for each service in Nigeria.
-- AniMate iframe playback and browser/device visual QA.
+1. Movie AniMate embed URL.
+2. TV AniMate embed URL with season and episode.
+3. Rejection of malformed playback parameters.
+4. Safe TMDB poster URL construction.
+5. HTML text escaping.
+6. Static asset fallback in the Worker.
+7. Rejection of non-GET API methods.
+8. Missing TMDB secret returns a safe configuration error.
+9. Worker rejects paths outside its allowlist.
+10. Worker proxies allowed paths with a server-side bearer token and safe query forwarding.
+11. Genre listing and genre discovery routes are allowed and forward genre/page parameters.
 
-If the catalogue still does not load after deployment, open `/api/tmdb/movie/popular` on the deployed site. A `503` means the Worker secret is missing; `401`/`403` means TMDB rejected the token; `502` means the Worker could not reach TMDB.
+## Not yet verified
+
+A live browser playback test against the deployed site has not been completed in this environment. After deployment, verify:
+
+- Home catalogue data loads from the Worker.
+- Poster click opens the details modal.
+- Watch Now creates the AniMate iframe request.
+- TV season changes refresh the episode list.
+- Search, genre filters, watchlist and history work on both desktop and mobile.
+
+No real TMDB or AniMate secrets are included in this archive.
