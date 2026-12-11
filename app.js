@@ -54,6 +54,7 @@ function play(item,season=1,episode=1){
   const progress=getHistory().filter(x=>!(x.id===id&&x.type===type));progress.unshift({id,type});localStorage.setItem("ms-progress",JSON.stringify(progress.slice(0,12)));$("#continue-section").hidden=false;
   loadRecommendations(type,id);
 }
+
 async function openLandscape(){
   const stage=$("#player-stage"),button=$("#player-landscape");if(!stage)return;
   try{
@@ -99,3 +100,25 @@ $("#load-more").addEventListener("click",()=>state.currentView==="search"?search
 $("#filter-bar").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("selected",x===b));applyFilter();});
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search-input").focus();}if(e.key==="Escape")closeModal();if((e.key==="Enter"||e.key===" ")&&e.target.matches(".poster-card[data-open]")){e.preventDefault();openDetail(Number(e.target.dataset.open),e.target.dataset.type);}});
 loadHome();
+
+function mountGlobalBannerAd(){
+  const slot = $("#global-banner-ad");
+  if (!slot || slot.dataset.loaded === "true") return;
+
+  slot.dataset.loaded = "true";
+  window.atOptions = {
+    key: "40d0e53f9c4d865f67317bf6234d0802",
+    format: "iframe",
+    height: 50,
+    width: 320,
+    params: {}
+  };
+
+  const script = document.createElement("script");
+  script.dataset.cfasync = "false";
+  script.src = "https://bauval.org/22/40d0e53f9c4d865f67317bf6234d0802";
+  script.async = true;
+  slot.appendChild(script);
+}
+
+mountGlobalBannerAd();

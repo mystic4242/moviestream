@@ -35,3 +35,84 @@ main{max-width:var(--max);margin:0 auto;padding:0 clamp(20px,2.8vw,48px)}.hero{h
 #player-stage:fullscreen iframe{width:100%;height:100%;object-fit:contain}
 @media(min-width:1100px){.player-wrap{min-height:420px}}
 @media(max-width:760px){.detail-modal{width:100%;max-height:96dvh}.detail-body{padding:0 13px 22px}.watch-player{margin:16px 0 22px;padding:8px;border-radius:12px}.player-toolbar{padding-bottom:8px}.player-wrap{min-height:210px;border-radius:8px}.landscape-button{padding:7px 9px}.player-current-title{max-width:42vw}.player-recommendations .section-heading h3{font-size:16px}.recommendation-note{display:none}}
+
+/* MovieStream sponsored placements */
+.player-ad-slot{
+  width:100%;
+  margin:14px 0 20px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+}
+.ad-label{
+  width:100%;
+  text-align:center;
+  color:var(--muted);
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:1.5px;
+}
+.movie-banner-ad{
+  width:320px;
+  max-width:100%;
+  min-height:50px;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  overflow:hidden;
+}
+.movie-banner-ad iframe{
+  max-width:100%;
+  border:0;
+}
+.smartlink-ad{
+  width:100%;
+  max-width:680px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:12px 14px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:12px;
+  color:var(--text);
+  text-decoration:none;
+}
+.smartlink-ad-copy{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.smartlink-ad-copy strong{font-size:12px}
+.smartlink-ad-copy small{font-size:10px;color:var(--muted)}
+.smartlink-ad-cta{
+  flex:none;
+  color:var(--green);
+  font-size:11px;
+  font-weight:800;
+}
+.smartlink-ad:hover{border-color:var(--green)}
+@media(max-width:400px){
+  .smartlink-ad{padding:10px}
+  .smartlink-ad-cta{font-size:10px}
+}
+
+/* Site-wide sponsored placement */
+.global-ad-slot{
+  width:100%;
+  padding:12px 24px 4px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+}
+.global-ad-slot .smartlink-ad{
+  max-width:680px;
+}
+@media(max-width:600px){
+  .global-ad-slot{
+    padding:10px 12px 2px;
+  }
+}
