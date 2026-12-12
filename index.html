@@ -2,31 +2,48 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#07110e"><meta name="description" content="Discover movies and series on MovieStream.">
+  <meta name="theme-color" content="#07110e">
+  <meta name="description" content="Discover movies and TV shows on MovieStream. Explore trending titles, popular picks and your next watch.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://movie-stream.site/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MovieStream">
+  <meta property="og:title" content="MovieStream — Discover your next watch">
+  <meta property="og:description" content="Discover movies and TV shows on MovieStream. Explore trending titles, popular picks and your next watch.">
+  <meta property="og:url" content="https://movie-stream.site/">
+  <meta property="og:image" content="https://movie-stream.site/og-image.svg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="MovieStream — Discover your next watch">
+  <meta name="twitter:description" content="Discover movies and TV shows on MovieStream. Explore trending titles, popular picks and your next watch.">
+  <meta name="twitter:image" content="https://movie-stream.site/og-image.svg">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <title>MovieStream — Discover your next watch</title>
   <link rel="preconnect" href="https://image.tmdb.org"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <noscript><div style="max-width:720px;margin:4rem auto;padding:2rem;color:#f3f7f4;font:16px/1.6 Arial,sans-serif;background:#102019;border-radius:16px"><h1>MovieStream</h1><p>JavaScript is required to browse MovieStream. Please enable JavaScript in your browser and reload this page.</p></div></noscript>
   <aside class="sidebar" aria-label="Main navigation">
     <a class="brand" href="#home" data-view="home"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 5.8c0-1.6 1.7-2.6 3.1-1.8l17 10.2a2.1 2.1 0 0 1 0 3.6l-17 10.2A2.1 2.1 0 0 1 8 26.2z"/></svg></span><span>Movie<span>Stream</span></span></a>
     <nav class="side-nav">
-      <button class="side-link active" data-view="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
-      <button class="side-link" data-view="movies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 6 3-6 3z"/></svg>Movies</button>
-      <button class="side-link" data-view="tv"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="m8 3 4 3 4-3"/></svg>TV Shows</button>
-      <button class="side-link" data-view="watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.7L6 21z"/></svg>My List</button>
-      <button class="side-link" data-view="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/></svg>History</button>
+      <button type="button" class="side-link active" data-view="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+      <button type="button" class="side-link" data-view="movies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 6 3-6 3z"/></svg>Movies</button>
+      <button type="button" class="side-link" data-view="tv"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="m8 3 4 3 4-3"/></svg>TV Shows</button>
+      <button type="button" class="side-link" data-view="watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.7L6 21z"/></svg>My List</button>
+      <button type="button" class="side-link" data-view="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5m4-1v5l3 2"/></svg>History</button>
       <div class="nav-divider"></div>
-      <button class="side-link" data-view="genres"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Genres</button>
-      <button class="side-link" data-view="toprated"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg>Top Rated</button>
-      <button class="side-link" data-view="trending"><svg viewBox="0 0 24 24"><path d="M13 2s1 5-3 8c-2 1.5-3 3.4-3 5.5A5 5 0 0 0 12 21a7 7 0 0 0 7-7c0-4-2.5-7-6-12z"/></svg>Trending</button>
-      <button class="side-link" data-view="popular"><svg viewBox="0 0 24 24"><path d="M4 20V12m5 8V5m5 15v-9m5 9V3"/></svg>Popular</button>
+      <button type="button" class="side-link" data-view="genres"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Genres</button>
+      <button type="button" class="side-link" data-view="toprated"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg>Top Rated</button>
+      <button type="button" class="side-link" data-view="trending"><svg viewBox="0 0 24 24"><path d="M13 2s1 5-3 8c-2 1.5-3 3.4-3 5.5A5 5 0 0 0 12 21a7 7 0 0 0 7-7c0-4-2.5-7-6-12z"/></svg>Trending</button>
+      <button type="button" class="side-link" data-view="popular"><svg viewBox="0 0 24 24"><path d="M4 20V12m5 8V5m5 15v-9m5 9V3"/></svg>Popular</button>
     </nav>
-    <div class="sidebar-bottom"><div class="sidebar-note"><span class="note-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"/></svg></span><strong>Your next favourite</strong><p>Discover something worth watching.</p></div><button class="side-link about-link" data-modal="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.3 1.5c-1 1.1-2 1.2-2 3m0 3h.01"/></svg>About MovieStream</button></div>
+    <div class="sidebar-bottom"><div class="sidebar-note"><span class="note-icon"><svg viewBox="0 0 24 24"><path d="m12 3 2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"/></svg></span><strong>Your next favourite</strong><p>Discover something worth watching.</p></div><button type="button" class="side-link about-link" data-modal="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.3 1.5c-1 1.1-2 1.2-2 3m0 3h.01"/></svg>About MovieStream</button></div>
   </aside>
   <div class="app-shell">
-    <header class="topbar"><button class="mobile-brand" data-view="home">Movie<span>Stream</span></button><form id="search-form" class="search-box" role="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="search-input" type="search" placeholder="Search movies, TV shows..." aria-label="Search movies and TV shows"><kbd>/</kbd></form><div class="top-actions"><span class="top-caption">Discover • Watch • Repeat</span><button class="icon-button" id="watchlist-open" aria-label="Open watchlist" title="My list"><svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.7L6 21z"/></svg></button></div></header>
+    <header class="topbar"><button type="button" class="mobile-brand" data-view="home">Movie<span>Stream</span></button><form id="search-form" class="search-box" role="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="search-input" type="search" placeholder="Search movies, TV shows..." aria-label="Search movies and TV shows"><kbd>/</kbd></form><div class="top-actions"><span class="top-caption">Discover • Watch • Repeat</span><button type="button" class="icon-button" id="watchlist-open" aria-label="Open watchlist" title="My list"><svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.7L6 21z"/></svg></button></div></header>
     <section id="global-ad-slot" class="global-ad-slot" aria-label="Sponsored content">
       <div class="ad-label">Seasons Greetings</div>
       <div id="global-banner-ad" class="movie-banner-ad"></div>
@@ -36,25 +53,22 @@
       </a>
     </section>
     <main id="app">
-      <section id="hero" class="hero skeleton-hero"><div class="hero-copy"><span class="eyebrow">YOUR NEXT WATCH STARTS HERE</span><div class="skeleton-line wide"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div><button class="hero-arrow prev" id="hero-prev" aria-label="Previous featured title">‹</button><button class="hero-arrow next" id="hero-next" aria-label="Next featured title">›</button><div class="hero-dots" id="hero-dots"></div></section>
+      <section id="hero" class="hero skeleton-hero"><div class="hero-copy"><span class="eyebrow">YOUR NEXT WATCH STARTS HERE</span><div class="skeleton-line wide"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div><button type="button" class="hero-arrow prev" id="hero-prev" aria-label="Previous featured title">‹</button><button type="button" class="hero-arrow next" id="hero-next" aria-label="Next featured title">›</button><div class="hero-dots" id="hero-dots"></div></section>
       <section class="content-section" id="continue-section" hidden><div class="section-heading"><h2>Continue watching</h2></div><div class="poster-row" id="continue-row"></div></section>
-      <section class="content-section" id="trending-section"><div class="section-heading"><h2><i></i>Trending Now</h2><button class="text-link" data-view="trending">See all <span>→</span></button></div><div class="poster-row" id="trending-row"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div></section>
-      <section class="content-section" id="top10-section"><div class="section-heading"><h2><i></i>Top 10 Today</h2><button class="text-link" data-view="toprated">See all <span>→</span></button></div><div class="top10-row" id="top10-row"></div></section>
-      <section class="content-section" id="popular-section"><div class="section-heading"><h2><i></i>Popular Movies</h2><button class="text-link" data-view="popular">See all <span>→</span></button></div><div class="poster-grid" id="popular-grid"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div></section>
-      <section class="content-section" id="tv-section"><div class="section-heading"><h2><i></i>Popular TV Shows</h2><button class="text-link" data-view="tv">See all <span>→</span></button></div><div class="poster-row" id="tv-row"></div></section>
-      <section class="content-section results-section" id="results-section" hidden><div class="section-heading"><div><span class="eyebrow" id="results-kicker">DISCOVER</span><h2 id="results-title">Explore titles</h2></div></div><div class="filter-bar" id="filter-bar"><button class="filter-chip selected" data-filter="all">All</button><button class="filter-chip" data-filter="movie">Movies</button><button class="filter-chip" data-filter="tv">TV shows</button></div><div class="genre-chips" id="genre-chips" hidden></div><div class="poster-grid" id="results-grid"></div><button class="load-more" id="load-more" hidden>Load more titles <span>↓</span></button></section>
+      <section class="content-section" id="trending-section"><div class="section-heading"><h2><i></i>Trending Now</h2><button type="button" class="text-link" data-view="trending">See all <span>→</span></button></div><div class="poster-row" id="trending-row"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div></section>
+      <section class="content-section" id="top10-section"><div class="section-heading"><h2><i></i>Top 10 Today</h2><button type="button" class="text-link" data-view="toprated">See all <span>→</span></button></div><div class="top10-row" id="top10-row"></div></section>
+      <section class="content-section" id="popular-section"><div class="section-heading"><h2><i></i>Popular Movies</h2><button type="button" class="text-link" data-view="popular">See all <span>→</span></button></div><div class="poster-grid" id="popular-grid"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div></section>
+      <section class="content-section" id="tv-section"><div class="section-heading"><h2><i></i>Popular TV Shows</h2><button type="button" class="text-link" data-view="tv">See all <span>→</span></button></div><div class="poster-row" id="tv-row"></div></section>
+      <section class="content-section results-section" id="results-section" hidden><div class="section-heading"><div><span class="eyebrow" id="results-kicker">DISCOVER</span><h2 id="results-title">Explore titles</h2></div></div><div class="filter-bar" id="filter-bar"><button type="button" class="filter-chip selected" data-filter="all">All</button><button type="button" class="filter-chip" data-filter="movie">Movies</button><button type="button" class="filter-chip" data-filter="tv">TV shows</button></div><div class="genre-chips" id="genre-chips" hidden></div><div class="poster-grid" id="results-grid"></div><button type="button" class="load-more" id="load-more" hidden>Load more titles <span>↓</span></button></section>
       <section class="content-section" id="watchlist-section" hidden><div class="section-heading"><h2><i></i>Your Watchlist</h2></div><div class="poster-grid" id="watchlist-grid"></div></section>
       <section class="content-section" id="history-section" hidden><div class="section-heading"><h2><i></i>Recently Watched</h2></div><div class="poster-grid" id="history-grid"></div></section>
     </main>
     <footer class="footer"><span>MovieStream</span><span>Movie & TV data provided by TMDB. Not endorsed or certified by TMDB.</span><a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB ↗</a></footer>
   </div>
-  <nav class="mobile-nav" aria-label="Mobile navigation"><button class="active" data-view="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Home</span></button><button data-view="movies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 6 3-6 3z"/></svg><span>Movies</span></button><button data-view="tv"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/></svg><span>Series</span></button><button data-view="genres"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Genres</span></button><button data-view="watchlist"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span>My List</span></button><button data-view="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>History</span></button></nav>
-  <div class="modal-backdrop" id="modal-backdrop" hidden><section class="detail-modal" id="detail-modal" role="dialog" aria-modal="true" aria-label="Title details"><button class="modal-close" data-close aria-label="Close details">×</button><div id="detail-content"></div></section></div>
+  <nav class="mobile-nav" aria-label="Mobile navigation"><button type="button" class="active" data-view="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Home</span></button><button type="button" data-view="movies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 6 3-6 3z"/></svg><span>Movies</span></button><button type="button" data-view="tv"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/></svg><span>Series</span></button><button type="button" data-view="genres"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Genres</span></button><button type="button" data-view="watchlist"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span>My List</span></button><button type="button" data-view="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>History</span></button></nav>
+  <div class="modal-backdrop" id="modal-backdrop" hidden><section class="detail-modal" id="detail-modal" role="dialog" aria-modal="true" aria-label="Title details"><button type="button" class="modal-close" data-close aria-label="Close details">×</button><div id="detail-content"></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="/app.js"></script>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/app.js"></script>
   <script data-cfasync="false" src="https://abscloud.org/1/14746b67da174fe663ecca6663809fbb"></script>
 </body>
 </html>
-</body></html>
