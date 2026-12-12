@@ -262,3 +262,48 @@ main{padding-inline:clamp(20px,3vw,52px)}
 .hero:before{background:linear-gradient(90deg,rgba(7,10,13,.76) 0%,rgba(7,10,13,.48) 34%,rgba(7,10,13,.06) 78%),linear-gradient(0deg,rgba(7,10,13,.52),transparent 58%)}
 .hero-copy{padding-bottom:58px}
 @media(max-width:760px){.hero{height:455px;min-height:455px;border-radius:12px;background-position:center 28%}.hero:before{background:linear-gradient(90deg,rgba(7,10,13,.62),rgba(7,10,13,.12)),linear-gradient(0deg,rgba(7,10,13,.76),transparent 72%)}.hero-copy{padding-bottom:48px}}
+
+
+/* Friend design-system port: warm charcoal, ivory and lime */
+:root{
+  color-scheme:dark;
+  --bg:#0c0b0a;
+  --panel:#161513;
+  --panel2:#1f1d1a;
+  --text:#f6f1e7;
+  --soft:#d4cec2;
+  --muted:#958f84;
+  --green:#c8f04a;
+  --green2:#a9d52d;
+  --line:rgba(255,255,255,.08);
+  --accent:#c8f04a;
+  --gold:#f5c451;
+}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.sidebar,.topbar{background:rgba(12,11,10,.96);border-color:var(--line)}
+.brand-mark{background:var(--accent);color:#1a2104}
+.side-link.active,.side-link:hover{background:rgba(255,255,255,.08);color:var(--text)}
+.search-box{background:rgba(255,255,255,.06);border-color:var(--line)}
+.search-box:focus-within{background:var(--panel);border-color:rgba(255,255,255,.18)}
+.hero{background-color:#000}
+.hero:before{background:linear-gradient(90deg,rgba(12,11,10,.88),rgba(12,11,10,.48) 38%,rgba(12,11,10,.04) 82%),linear-gradient(0deg,rgba(12,11,10,.68),transparent 65%)}
+.eyebrow,.hero-meta .rating,.player-live-dot{color:var(--accent)}
+.primary-button,.primary,.genre-chip.selected,.filter-chip.selected{background:var(--accent);color:#1a2104;border-color:transparent}
+.secondary-button,.secondary{background:rgba(255,255,255,.12);color:var(--text);border-color:transparent}
+.poster-card,.poster-image,.rank-card,.loading-card{border-color:transparent;box-shadow:none}
+.poster-image{background:var(--panel2)}
+.poster-image:after{border-color:transparent}
+.poster-card:hover .poster-image{transform:translateY(-3px)}
+.save-button{background:rgba(12,11,10,.72);border-color:rgba(255,255,255,.16)}
+.content-section{border-color:transparent}
+.text-link{color:var(--muted)}
+.text-link:hover{color:var(--text)}
+.detail-modal,.toast{background:var(--panel);border-color:var(--line)}
+.detail-modal{box-shadow:0 24px 70px rgba(0,0,0,.72)}
+.episode-picker,.player-toolbar,.player-recommendations{background:var(--panel);border-color:var(--line)}
+.player-wrap,.watch-player{background:#000}
+.player-recommendations .poster-card{background:transparent}
+@media(max-width:760px){
+  .hero{border-radius:0}
+  .poster-row{scrollbar-width:none}
+}
