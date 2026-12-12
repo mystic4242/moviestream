@@ -26,9 +26,11 @@ function renderHero(item){
   if(!item)return;
   const hero=$("#hero"),type=typeOf(item),id=Number(item.id),backdrop=img(item.backdrop_path,"original");
   hero.classList.remove("skeleton-hero");
-  hero.style.backgroundImage=backdrop?'url("'+backdrop+'")':"";
-  const thumbs=state.featured.slice(0,5).map((x,i)=>'<button type="button" class="'+(i===state.featuredIndex?"active":"")+'" data-hero-index="'+i+'" aria-label="Feature '+safeText(titleOf(x))+'"><img src="'+img(x.backdrop_path,"w300")+'" alt=""></button>').join("");
-  hero.innerHTML='<div class="hero-copy"><span class="eyebrow">FEATURED • '+(type==="tv"?"SERIES":"MOVIE")+'</span><h1>'+safeText(titleOf(item))+'</h1><div class="hero-meta"><span class="rating">★ '+Number(item.vote_average||0).toFixed(1)+'</span><span>'+year(item.release_date||item.first_air_date)+'</span><span>'+(type==="tv"?"TV Series":"Movie")+'</span></div><p class="hero-description">'+safeText(item.overview||"A story worth discovering.")+'</p><div class="hero-actions"><button class="primary-button" data-open="'+id+'" data-type="'+type+'">▶ &nbsp; Watch Now</button><button class="secondary-button" data-save="'+id+'" data-type="'+type+'">＋ &nbsp; Add to List</button></div></div><div class="hero-strip">'+thumbs+'</div><button class="hero-arrow prev" id="hero-prev" aria-label="Previous featured title">‹</button><button class="hero-arrow next" id="hero-next" aria-label="Next featured title">›</button>';
+  const thumbs=state.featured.slice(0,5).map((x,i)=>'<button type="button" class="'+(i===state.featuredIndex?"active":"")+'" data-hero-index="'+i+'" aria-label="Feature '+safeText(titleOf(x))+'"><img src="'+img(x.backdrop_path,"w300")+'" alt=""><i></i></button>').join("");
+  hero.style.backgroundImage="none";
+  hero.innerHTML='<img class="hero-art" src="'+backdrop+'" alt="" fetchpriority="high"><div class="hero-copy"><span class="eyebrow">FEATURED • '+(type==="tv"?"SERIES":"MOVIE")+'</span><h1>'+safeText(titleOf(item))+'</h1><div class="hero-meta"><span class="rating">★ '+Number(item.vote_average||0).toFixed(1)+'</span><span>'+year(item.release_date||item.first_air_date)+'</span><span>'+(type==="tv"?"TV Series":"Movie")+'</span></div><p class="hero-description">'+safeText(item.overview||"A story worth discovering.")+'</p><div class="hero-actions"><button class="primary-button" data-open="'+id+'" data-type="'+type+'">▶ &nbsp; Watch Now</button><button class="secondary-button" data-save="'+id+'" data-type="'+type+'">＋ &nbsp; Add to List</button></div></div><div class="hero-strip">'+thumbs+'</div>';
+  const art=hero.querySelector(".hero-art");
+  if(art.complete)art.classList.add("ready");else art.addEventListener("load",()=>art.classList.add("ready"),{once:true});
 }
 function moveHero(dir){const count=Math.min(5,state.featured.length);if(!count)return;state.featuredIndex=(state.featuredIndex+dir+count)%count;renderHero(state.featured[state.featuredIndex]);}
 function renderTop10(items){const list=items.slice(0,10);$("#top10-row").innerHTML=list.length?list.map((item,i)=>`<div class="rank-card"><span class="rank-number">${i+1}</span>${card(item)}</div>`).join(""):`<div class="empty-state">No rankings available.</div>`;}
@@ -132,7 +134,7 @@ document.addEventListener("click",e=>{
   const open=e.target.closest("[data-open]");if(open){openDetail(Number(open.dataset.open),open.dataset.type);return;}
   const genre=e.target.closest("[data-genre]");if(genre){genreSearch(Number(genre.dataset.genre));return;}
   const heroDot=e.target.closest("[data-hero-index]");if(heroDot){state.featuredIndex=Number(heroDot.dataset.heroIndex);renderHero(state.featured[state.featuredIndex]);return;}
-  const provider=e.target.closest("[data-provider]");if(provider){showProvider(Number(provider.dataset.provider),provider.dataset.providerName);return;}
+  const provider=e.target.closest("[data-provider]");if(provider){showProvider(Number(provider.dataset.provider),provider.dataset.providerName,$("#provider-home-kind").value,$("#provider-home-sort").value);return;}
   const homeGenre=e.target.closest("[data-home-genre]");if(homeGenre){genreSearch(Number(homeGenre.dataset.homeGenre));return;}
   const view=e.target.closest("[data-view]");if(view){const v=view.dataset.view;if(v==="watchlist")showWatchlist();else if(v==="history")showHistory();else if(v==="home"){state.currentView="home";setSections("home");updateNav("home");window.scrollTo({top:0,behavior:"smooth"});}else discover(v);return;}
   if(e.target.closest("#hero-prev")){moveHero(-1);return;}if(e.target.closest("#hero-next")){moveHero(1);return;}
