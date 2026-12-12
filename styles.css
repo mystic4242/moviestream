@@ -251,3 +251,7 @@ main{padding-inline:clamp(20px,3vw,52px)}
 @media(prefers-reduced-motion:reduce){
   .poster-card:hover .poster-image,.poster-card:focus-visible .poster-image{transform:none}
 }
+
+/* Featured carousel pagination: separate it from the primary actions. */
+.hero-dots{left:auto;right:20px;transform:none;z-index:5;padding:7px 10px;border:1px solid rgba(220,245,228,.16);border-radius:20px;background:rgba(5,17,10,.78)}
+@media(max-width:650px){.hero-dots{right:12px;bottom:12px;left:auto;transform:none;gap:5px}.hero-copy{padding-bottom:28px}.hero-dot{width:7px;height:7px}}
