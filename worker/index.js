@@ -19,8 +19,13 @@ export default {
     if (!url.pathname.startsWith("/api/tmdb/")) {
       if (!env.ASSETS) return json({error:"Static asset binding is unavailable"},404);
       if (url.hostname === "anime.movie-stream.site") {
-        const assetPath = url.pathname === "/" ? "/anime/index.html" : url.pathname === "/sitemap.xml" ? "/anime/sitemap.xml" : url.pathname === "/robots.txt" ? "/anime/robots.txt" : url.pathname === "/favicon.svg" ? "/anime/favicon.svg" : url.pathname;
-        return env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
+        const assetPath = url.pathname === "/" || url.pathname === "/index.html" ? "/anime/index.html" : url.pathname === "/sitemap.xml" ? "/anime/sitemap.xml" : url.pathname === "/robots.txt" ? "/anime/robots.txt" : url.pathname === "/favicon.svg" ? "/anime/favicon.svg" : url.pathname;
+        const assetResponse = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
+        const headers = new Headers(assetResponse.headers);
+        headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        headers.set("CDN-Cache-Control", "no-store");
+        headers.set("X-MovieStream-Site", "anime");
+        return new Response(assetResponse.body, { status: assetResponse.status, statusText: assetResponse.statusText, headers });
       }
       return env.ASSETS.fetch(request);
     }
