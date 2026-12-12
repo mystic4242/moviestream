@@ -91,3 +91,5 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
  .anime-hero-strip{left:12px;right:12px;bottom:10px;max-width:calc(100% - 24px)}
  .anime-hero-thumb{flex-basis:64px;height:40px}
 }
+
+.language-control{display:inline-flex;align-items:center}.language-control select{max-width:178px;padding:9px 28px 9px 12px;color:#f6f1e7;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:999px;font:inherit;font-size:12px;backdrop-filter:blur(18px)}.language-control option{color:#171715;background:#f6f1e7}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
