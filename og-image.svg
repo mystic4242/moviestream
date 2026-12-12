@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07110e"/><stop offset="1" stop-color="#142b24"/></linearGradient></defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <circle cx="1020" cy="90" r="250" fill="#65d6a2" opacity=".08"/>
+  <circle cx="140" cy="600" r="280" fill="#65d6a2" opacity=".06"/>
+  <rect x="92" y="184" width="104" height="104" rx="26" fill="#65d6a2"/>
+  <path d="M130 207c0-5 5-8 10-5l42 28a8 8 0 0 1 0 14l-42 28c-5 3-10 0-10-5z" fill="#07110e"/>
+  <text x="92" y="380" fill="#f3f7f4" font-family="Arial, sans-serif" font-size="76" font-weight="700">MovieStream</text>
+  <text x="96" y="445" fill="#b7c9c0" font-family="Arial, sans-serif" font-size="30">Discover your next watch.</text>
+</svg>
