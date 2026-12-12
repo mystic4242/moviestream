@@ -18,6 +18,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null,{headers:corsHeaders});
     if (request.method !== "GET") return json({error:"Method not allowed"},405);
     if (!url.pathname.startsWith("/api/tmdb/")) {
+      if (!env.ASSETS) return json({error:"Static asset binding is unavailable"},404);
       const langMatch=url.pathname.match(/^\/(en|es)(?=\/|$)(.*)$/);
       const localizedPath=langMatch?(langMatch[2]||"/"):url.pathname;
       if(langMatch && url.hostname==="anime.movie-stream.site"){
@@ -31,7 +32,6 @@ export default {
         const headers=new Headers(response.headers);headers.set("Cache-Control","no-store");headers.set("X-MovieStream-Language",langMatch[1]);
         return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
       }
-      if (!env.ASSETS) return json({error:"Static asset binding is unavailable"},404);
       if (url.hostname === "anime.movie-stream.site") {
         const assetPath = url.pathname === "/" || url.pathname === "/index.html" ? "/anime/index.html" : url.pathname === "/sitemap.xml" ? "/anime/sitemap.xml" : url.pathname === "/robots.txt" ? "/anime/robots.txt" : url.pathname === "/favicon.svg" ? "/anime/favicon.svg" : url.pathname;
         const assetResponse = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
