@@ -1,4 +1,6 @@
 import { movieEmbedUrl, tvEmbedUrl, posterUrl, safeText } from "./lib.js";
+import { initI18n, localizedApiPath } from "./i18n.js";
+initI18n();
 
 const API = "/api/tmdb";
 const state = { page:1, query:"", filter:"all", currentView:"home", currentItem:null, toastTimer:null, featured:[], featuredIndex:0, heroTimer:null, genres:[], activeGenre:null, lastResults:[], providerId:null, providerName:"", providerKind:"movie", providerSort:"popularity.desc" };
@@ -8,7 +10,7 @@ const year = date => date ? String(date).slice(0,4) : "—";
 const titleOf = item => item.title || item.name || "Untitled";
 const typeOf = item => item.media_type || (item.first_air_date ? "tv" : "movie");
 async function api(path){
-  const response=await fetch(`${API}${path}`,{headers:{Accept:"application/json"}});
+  const response=await fetch(`${API}${localizedApiPath(path)}`,{headers:{Accept:"application/json"}});
   if(!response.ok){let detail="";try{detail=(await response.json()).error||""}catch{};throw new Error(detail || (response.status===503?"Catalogue service is not configured yet.":`Catalogue request failed (${response.status}).`));}
   return response.json();
 }
