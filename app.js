@@ -63,7 +63,7 @@ async function showProvider(id,name,kind="movie",sort="popularity.desc"){
  state.currentView="provider";state.page=1;setSections("provider");$("#filter-bar").hidden=true;$("#genre-chips").hidden=true;
  const controls=$("#provider-controls");if(controls){controls.hidden=false;$("#provider-kind").value=kind;$("#provider-sort").value=sort;$("#provider-active-label").textContent=name+" · United States";}
  await loadProviderPage(1);
- updateNav("provider");$("#providers-section").scrollIntoView({behavior:"smooth",block:"start"});
+ updateNav("provider");$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function renderHomeGenres(){const tiles=[["Action",28],["Comedy",35],["Horror",27],["Sci-Fi",878],["Romance",10749],["Animation",16],["Crime",80],["Documentary",99]];const el=$("#home-genre-tiles");if(el)el.innerHTML=tiles.map(x=>"<button class=\"home-genre-tile\" type=\"button\" data-home-genre=\""+x[1]+"\">"+x[0]+"<span>Explore →</span></button>").join("");}
 async function loadHome(){
