@@ -42,3 +42,10 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
 .episode-picker,.player-toolbar,.player-recommendations{background:var(--panel);border-color:var(--line)}
 .watch-player{background:#000}
 @media(max-width:650px){.hero{border-radius:0}}
+
+.anime-hero-strip{position:absolute;right:clamp(22px,4vw,64px);bottom:28px;z-index:4;display:flex;gap:9px;max-width:46%;overflow-x:auto;scrollbar-width:none}
+.anime-hero-strip::-webkit-scrollbar{display:none}
+.anime-hero-thumb{flex:0 0 92px;height:54px;padding:0;overflow:hidden;border:1px solid rgba(255,255,255,.18);border-radius:6px;background:#161513;opacity:.58;cursor:pointer;transition:opacity .2s,border-color .2s,transform .2s}
+.anime-hero-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.anime-hero-thumb.active{opacity:1;border-color:#c8f04a;transform:translateY(-3px)}
+@media(max-width:650px){.anime-hero-strip{left:18px;right:18px;bottom:18px;max-width:none;justify-content:center}.anime-hero-thumb{flex-basis:66px;height:42px}}
