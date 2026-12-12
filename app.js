@@ -54,7 +54,7 @@ async function loadProviderPage(page=1){
   state.lastResults=state.lastResults.map(x=>({...x,media_type:kind}));
   renderList("#results-grid",state.lastResults.filter(x=>x.poster_path),"No titles are currently listed for this provider in the US with this sort.");
   $("#load-more").hidden=!(d.page<d.total_pages);
- }catch(e){$("#results-grid").innerHTML="<div class=\\"empty-state\\">"+safeText(e.message)+"</div>";$("#load-more").hidden=true;}
+ }catch(e){$("#results-grid").innerHTML='<div class="empty-state">'+safeText(e.message)+'</div>';$("#load-more").hidden=true;}
 }
 async function showProvider(id,name,kind="movie",sort="popularity.desc"){
  state.providerId=id;state.providerName=name;state.providerKind=kind;state.providerSort=sort;
