@@ -255,3 +255,10 @@ main{padding-inline:clamp(20px,3vw,52px)}
 /* Featured carousel pagination: separate it from the primary actions. */
 .hero-dots{left:auto;right:20px;transform:none;z-index:5;padding:7px 10px;border:1px solid rgba(220,245,228,.16);border-radius:20px;background:rgba(5,17,10,.78)}
 @media(max-width:650px){.hero-dots{right:12px;bottom:12px;left:auto;transform:none;gap:5px}.hero-copy{padding-bottom:28px}.hero-dot{width:7px;height:7px}}
+
+
+/* Featured hero: borderless, taller, brighter artwork. */
+.hero{border:0!important;outline:0;height:clamp(430px,39vw,590px);min-height:430px;border-radius:14px;background-color:transparent;box-shadow:none}
+.hero:before{background:linear-gradient(90deg,rgba(7,10,13,.76) 0%,rgba(7,10,13,.48) 34%,rgba(7,10,13,.06) 78%),linear-gradient(0deg,rgba(7,10,13,.52),transparent 58%)}
+.hero-copy{padding-bottom:58px}
+@media(max-width:760px){.hero{height:455px;min-height:455px;border-radius:12px;background-position:center 28%}.hero:before{background:linear-gradient(90deg,rgba(7,10,13,.62),rgba(7,10,13,.12)),linear-gradient(0deg,rgba(7,10,13,.76),transparent 72%)}.hero-copy{padding-bottom:48px}}
