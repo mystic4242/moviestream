@@ -49,3 +49,14 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
 .anime-hero-thumb img{display:block;width:100%;height:100%;object-fit:cover}
 .anime-hero-thumb.active{opacity:1;border-color:#c8f04a;transform:translateY(-3px)}
 @media(max-width:650px){.anime-hero-strip{left:18px;right:18px;bottom:18px;max-width:none;justify-content:center}.anime-hero-thumb{flex-basis:66px;height:42px}}
+
+/* Liquid-glass controls shared with the main MovieStream experience */
+.primary,.secondary,.hero-controls button,.save-button,.genre-chip,.load-more,.player-toolbar button,.mobile-nav button,.episode-picker select{
+ -webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%);
+}
+.primary{background:rgba(200,240,74,.88);border:1px solid rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.24);color:#171b0b}
+.secondary{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:#f6f1e7}
+.secondary:hover{background:rgba(255,255,255,.2)}
+.hero-controls button,.save-button{background:rgba(18,17,15,.48);border:1px solid rgba(255,255,255,.2)}
+.genre-chip,.load-more,.player-toolbar button,.episode-picker select{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#f6f1e7}
+@media(max-width:650px){.hero-copy{padding-bottom:112px}.hero-controls{top:12px;right:12px;bottom:auto}.anime-hero-strip{bottom:16px}}
