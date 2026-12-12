@@ -8,3 +8,37 @@
 .hero:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,rgba(4,12,8,.70) 0%,rgba(4,12,8,.40) 38%,rgba(4,12,8,.04) 82%),linear-gradient(0deg,rgba(4,12,8,.48),transparent 58%)}
 .hero-copy{z-index:2}.hero-controls{z-index:3}
 @media(max-width:650px){.hero{height:455px;min-height:455px;border-radius:12px;background-position:center 28%}.hero:before{background:linear-gradient(90deg,rgba(4,12,8,.60),rgba(4,12,8,.10)),linear-gradient(0deg,rgba(4,12,8,.76),transparent 72%)}}
+
+
+/* Friend design-system port: warm charcoal, ivory and lime */
+:root{
+  color-scheme:dark;
+  --bg:#0c0b0a;
+  --panel:#161513;
+  --text:#f6f1e7;
+  --muted:#958f84;
+  --green:#c8f04a;
+  --line:rgba(255,255,255,.08);
+  --accent:#c8f04a;
+  --panel2:#1f1d1a;
+  --soft:#d4cec2;
+  --gold:#f5c451;
+}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.topbar{background:rgba(12,11,10,.96);border-color:var(--line)}
+.brand-mark{background:var(--accent);color:#1a2104}
+.search{background:rgba(255,255,255,.06);border-color:var(--line)}
+.search:focus-within{background:var(--panel);border-color:rgba(255,255,255,.18)}
+.main-site,.text-link{color:var(--muted)}
+.main-site:hover,.text-link:hover{color:var(--text)}
+.hero:before{background:linear-gradient(90deg,rgba(12,11,10,.88),rgba(12,11,10,.48) 38%,rgba(12,11,10,.04) 82%),linear-gradient(0deg,rgba(12,11,10,.68),transparent 65%)}
+.eyebrow,.hero-meta .rating{color:var(--accent)}
+.primary,.genre-chip.selected{background:var(--accent);color:#1a2104;border-color:transparent}
+.secondary{background:rgba(255,255,255,.12);color:var(--text);border-color:transparent}
+.poster-card,.poster-image{border-color:transparent;box-shadow:none}
+.poster-image{background:var(--panel2)}
+.save-button{background:rgba(12,11,10,.72);border-color:rgba(255,255,255,.16)}
+.detail-modal,.toast{background:var(--panel);border-color:var(--line)}
+.episode-picker,.player-toolbar,.player-recommendations{background:var(--panel);border-color:var(--line)}
+.watch-player{background:#000}
+@media(max-width:650px){.hero{border-radius:0}}
