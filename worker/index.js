@@ -17,13 +17,18 @@ export default {
     if (request.method === "OPTIONS") return new Response(null,{headers:corsHeaders});
     if (request.method !== "GET") return json({error:"Method not allowed"},405);
     if (!url.pathname.startsWith("/api/tmdb/")) {
-      return env.ASSETS ? env.ASSETS.fetch(request) : json({error:"Static asset binding is unavailable"},404);
+      if (!env.ASSETS) return json({error:"Static asset binding is unavailable"},404);
+      if (url.hostname === "anime.movie-stream.site") {
+        const assetPath = url.pathname === "/" ? "/anime/index.html" : url.pathname === "/sitemap.xml" ? "/anime/sitemap.xml" : url.pathname === "/robots.txt" ? "/anime/robots.txt" : url.pathname === "/favicon.svg" ? "/anime/favicon.svg" : url.pathname;
+        return env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
+      }
+      return env.ASSETS.fetch(request);
     }
     if (!env.TMDB_READ_ACCESS_TOKEN) return json({error:"Catalogue service is not configured"},503);
     const path = url.pathname.slice("/api/tmdb".length);
     if (!ALLOWED.some(pattern=>pattern.test(path))) return json({error:"Endpoint not allowed"},404);
     const params = new URLSearchParams();
-    for (const key of ["language","page","query","include_adult","append_to_response","with_genres","sort_by","primary_release_year","first_air_date_year"]) {
+    for (const key of ["language","page","query","include_adult","append_to_response","with_genres","with_original_language","sort_by","primary_release_year","first_air_date_year","vote_count.gte"]) {
       const value=url.searchParams.get(key);
       if(value!==null) params.set(key,value);
     }
