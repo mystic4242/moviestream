@@ -1,9 +1,11 @@
+import { initI18n, localizedApiPath } from "../i18n.js";
 const API="/api/tmdb", $=s=>document.querySelector(s);
+initI18n();
 const state={featured:[],featuredIndex:0,page:1,query:"",results:[],genre:null,timer:null,heroTimer:null};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const img=(p,size="w500")=>p&&/^\/[A-Za-z0-9._-]+$/.test(p)?"https://image.tmdb.org/t/p/"+size+p:"";
 const title=x=>x.name||x.title||"Untitled", year=x=>String(x.first_air_date||x.release_date||"").slice(0,4)||"—", type=x=>x.media_type||((x.first_air_date||x.name)?"tv":"movie");
-async function api(p){const r=await fetch(API+p,{headers:{Accept:"application/json"}});if(!r.ok)throw Error("Catalogue request failed ("+r.status+")");return r.json();}
+async function api(p){const r=await fetch(API+localizedApiPath(p),{headers:{Accept:"application/json"}});if(!r.ok)throw Error("Catalogue request failed ("+r.status+")");return r.json();}
 function list(key){try{return JSON.parse(localStorage.getItem(key)||"[]")}catch{return[]}}
 function save(key,a){try{localStorage.setItem(key,JSON.stringify(a.slice(0,100)))}catch{toast("Device storage is unavailable.")}}
 function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("show");clearTimeout(state.timer);state.timer=setTimeout(()=>e.classList.remove("show"),2200)}
