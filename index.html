@@ -59,6 +59,10 @@
       <section class="content-section" id="top10-section"><div class="section-heading"><h2><i></i>Top 10 Today</h2><button type="button" class="text-link" data-view="toprated">See all <span>→</span></button></div><div class="top10-row" id="top10-row"></div></section>
       <section class="content-section" id="popular-section"><div class="section-heading"><h2><i></i>Popular Movies</h2><button type="button" class="text-link" data-view="popular">See all <span>→</span></button></div><div class="poster-grid" id="popular-grid"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div></section>
       <section class="content-section" id="tv-section"><div class="section-heading"><h2><i></i>Popular TV Shows</h2><button type="button" class="text-link" data-view="tv">See all <span>→</span></button></div><div class="poster-row" id="tv-row"></div></section>
+      <section class="content-section" id="anime-section">
+        <div class="section-heading"><div><span class="eyebrow">JAPANESE ANIMATION</span><h2><i></i>Anime to explore</h2></div><a class="text-link" href="https://anime.movie-stream.site/">Explore all anime <span>→</span></a></div>
+        <div class="poster-row" id="anime-home-row"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div>
+      </section>
       <section class="content-section results-section" id="results-section" hidden><div class="section-heading"><div><span class="eyebrow" id="results-kicker">DISCOVER</span><h2 id="results-title">Explore titles</h2></div></div><div class="filter-bar" id="filter-bar"><button type="button" class="filter-chip selected" data-filter="all">All</button><button type="button" class="filter-chip" data-filter="movie">Movies</button><button type="button" class="filter-chip" data-filter="tv">TV shows</button></div><div class="genre-chips" id="genre-chips" hidden></div><div class="poster-grid" id="results-grid"></div><button type="button" class="load-more" id="load-more" hidden>Load more titles <span>↓</span></button></section>
       <section class="content-section" id="watchlist-section" hidden><div class="section-heading"><h2><i></i>Your Watchlist</h2></div><div class="poster-grid" id="watchlist-grid"></div></section>
       <section class="content-section" id="history-section" hidden><div class="section-heading"><h2><i></i>Recently Watched</h2></div><div class="poster-grid" id="history-grid"></div></section>
@@ -69,6 +73,7 @@
   <div class="modal-backdrop" id="modal-backdrop" hidden><section class="detail-modal" id="detail-modal" role="dialog" aria-modal="true" aria-label="Title details"><button type="button" class="modal-close" data-close aria-label="Close details">×</button><div id="detail-content"></div></section></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/app.js"></script>
+  <script type="module" src="/anime-home.js"></script>
   <script data-cfasync="false" src="https://abscloud.org/1/14746b67da174fe663ecca6663809fbb"></script>
 </body>
 </html>
