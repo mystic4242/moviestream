@@ -108,7 +108,7 @@ export default {
 const adminCorsHeaders = { "Access-Control-Allow-Origin": "https://admin.movie-stream.site", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin" };
 const ADMIN_COOKIE = "__Host-ms_admin";
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
-const HASH_ITERATIONS = 600000;
+const HASH_ITERATIONS = 100000;
 
 function adminDb(env) { return env.MS_ADMIN_DB || null; }
 function b64url(bytes) {
