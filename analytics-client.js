@@ -75,7 +75,7 @@ document.addEventListener("click", event => {
     setTimeout(pageView, 0);
     return;
   }
-  if (target.closest("#close-modal, #close-modal-button, #modal-backdrop")) {
+  if (target.closest("#close-modal, #close-modal-button") || target.id === "modal-backdrop") {
     detailOpen = false;
     playerOpen = false;
     setTimeout(pageView, 0);
@@ -85,6 +85,7 @@ document.addEventListener("submit", event => {
   if (event.target && event.target.id === "search-form") {
     activeView = "search";
     detailOpen = false;
+    playerOpen = false;
     setTimeout(pageView, 0);
   }
 });
