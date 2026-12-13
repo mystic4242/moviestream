@@ -79,8 +79,11 @@ $("login-form").addEventListener("submit", async event => {
   const button = event.currentTarget.querySelector("button[type=submit]");
   button.disabled = true; authMessage("Checking credentials…", false);
   try {
-    await api("/api/admin/login", { method: "POST", body: JSON.stringify({ email: form.get("email"), password: form.get("password"), passphrase: form.get("passphrase") }) });
-    event.currentTarget.reset(); $("next-phrase").hidden = true; $("next-phrase-value").textContent = ""; authMessage(""); showDashboard();
+    const data = await api("/api/admin/login", { method: "POST", body: JSON.stringify({ email: form.get("email"), password: form.get("password"), passphrase: form.get("passphrase") }) });
+    event.currentTarget.reset();
+    $("next-phrase-value").textContent = data.nextPassphrase;
+    $("next-phrase").hidden = false;
+    authMessage(""); showDashboard();
   } catch (error) { authMessage(error.message); }
   finally { button.disabled = false; }
 });
