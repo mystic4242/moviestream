@@ -45,22 +45,17 @@
   </aside>
   <div class="app-shell">
     <header class="topbar"><button type="button" class="mobile-brand" data-view="home">Movie<span>Stream</span></button><form id="search-form" class="search-box" role="search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="search-input" type="search" placeholder="Search movies, TV shows..." aria-label="Search movies and TV shows"><kbd>/</kbd></form><div class="top-actions"><label class="language-control" aria-label="Language"><span class="sr-only">Language</span><select id="language-select"><option value="en">English</option><option value="es-ES">Español (España)</option><option value="es-419">Español (Latinoamérica)</option></select></label><span class="top-caption">Discover • Watch • Repeat</span><button type="button" class="icon-button" id="watchlist-open" aria-label="Open watchlist" title="My list"><svg viewBox="0 0 24 24"><path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-3.7L6 21z"/></svg></button></div></header>
-    <section id="global-ad-slot" class="global-ad-slot" aria-label="Sponsored content">
-      <div class="ad-label">Seasons Greetings</div>
-      <div id="global-banner-ad" class="movie-banner-ad"></div>
-      <a class="smartlink-ad" href="https://asiafilm.org/4/9243a4329583343e578e81b4330d32d9" target="_blank" rel="nofollow sponsored noopener noreferrer">
-        <span class="smartlink-ad-copy"><strong>Ads too much?</strong><small>Unlock site ad-free for 24hrs</small></span>
-        <span class="smartlink-ad-cta">Remove ads ↗</span>
-      </a>
-    </section>
+    <div class="ad-placement" data-ad-banner aria-label="Advertisement"></div>
     <main id="app">
       <section id="hero" class="hero skeleton-hero"><div class="hero-copy"><span class="eyebrow">YOUR NEXT WATCH STARTS HERE</span><div class="skeleton-line wide"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div><button type="button" class="hero-arrow prev" id="hero-prev" aria-label="Previous featured title">‹</button><button type="button" class="hero-arrow next" id="hero-next" aria-label="Next featured title">›</button><div class="hero-dots" id="hero-dots"></div></section>
       <section class="content-section" id="continue-section" hidden><div class="section-heading"><h2>Continue watching</h2></div><div class="poster-row" id="continue-row"></div></section>
+      <div class="ad-placement" data-ad-banner aria-label="Advertisement"></div>
       <section class="content-section" id="trending-section"><div class="section-heading"><h2><i></i>Trending Now</h2><button type="button" class="text-link" data-view="trending">See all <span>→</span></button></div><div class="poster-row" id="trending-row"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div></section>
       <section class="content-section providers-section" id="providers-section"><div class="section-heading"><div><span class="eyebrow">BROWSE BY SERVICE</span><h2><i></i>Streaming on</h2></div><span class="section-note">US catalogue · Subscription services</span></div><div class="provider-home-controls"><label>Browse <select id="provider-home-kind"><option value="movie">Movies</option><option value="tv">TV shows</option></select></label><label>Sort titles <select id="provider-home-sort"><option value="popularity.desc">Most popular</option><option value="top_rated">Top rated</option><option value="newest">Newest</option></select></label><span>Choose a service to explore its catalogue</span></div><div class="provider-rail" id="provider-rail"></div></section>
       <section class="content-section" id="top10-section"><div class="section-heading"><h2><i></i>Top 10 Today</h2><button type="button" class="text-link" data-view="toprated">See all <span>→</span></button></div><div class="top10-row" id="top10-row"></div></section>
       <section class="content-section" id="fresh-section"><div class="section-heading"><h2><i></i>Fresh releases</h2><button type="button" class="text-link" data-view="movies">See all →</button></div><div class="poster-row" id="fresh-row"></div></section>
       <section class="content-section" id="tv-section"><div class="section-heading"><h2><i></i>Shows worth the binge</h2><button type="button" class="text-link" data-view="tv">See all <span>→</span></button></div><div class="poster-row" id="tv-row"></div></section>
+      <div class="ad-placement" data-ad-banner aria-label="Advertisement"></div>
       <section class="content-section" id="genre-tiles-section"><div class="section-heading"><div><span class="eyebrow">FIND YOUR MOOD</span><h2><i></i>Pick a genre</h2></div></div><div class="home-genre-tiles" id="home-genre-tiles"></div></section>
       <section class="content-section" id="rated-section"><div class="section-heading"><h2><i></i>All-time greats</h2><button type="button" class="text-link" data-view="toprated">See all →</button></div><div class="poster-row" id="rated-row"></div></section>
       <section class="content-section" id="kdrama-section"><div class="section-heading"><div><span class="eyebrow">KOREAN SERIES</span><h2><i></i>K-drama corner</h2></div></div><div class="poster-row" id="kdrama-row"></div></section>
@@ -74,6 +69,7 @@
       <section class="content-section" id="watchlist-section" hidden><div class="section-heading"><h2><i></i>Your Watchlist</h2></div><div class="poster-grid" id="watchlist-grid"></div></section>
       <section class="content-section" id="history-section" hidden><div class="section-heading"><h2><i></i>Recently Watched</h2></div><div class="poster-grid" id="history-grid"></div></section>
     </main>
+    <div class="ad-placement" data-ad-banner aria-label="Advertisement"></div>
     <footer class="footer"><span>MovieStream</span><span>Movie & TV data provided by TMDB. Not endorsed or certified by TMDB.</span><a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB ↗</a></footer>
   </div>
   <nav class="mobile-nav" aria-label="Mobile navigation"><button type="button" class="active" data-view="home"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Home</span></button><button type="button" data-view="movies"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m10 9 6 3-6 3z"/></svg><span>Movies</span></button><button type="button" data-view="tv"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/></svg><span>Series</span></button><button type="button" data-view="genres"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Genres</span></button><button type="button" data-view="watchlist"><svg viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span>My List</span></button><button type="button" data-view="history"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>History</span></button></nav>
@@ -81,7 +77,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="/app.js"></script>
   <script type="module" src="/anime-home.js"></script>
-  <script id="ms-ad-network-script" data-cfasync="false" src="https://abscloud.org/1/14746b67da174fe663ecca6663809fbb"></script>
-<script data-cfasync="false" src="https://bauval.org/14/df4b0368d396fcaef9a996987a1bf95f"></script>
+  <script src="/ad-loader.js" defer></script>
 </body>
 </html>
