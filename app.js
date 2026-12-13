@@ -168,6 +168,7 @@ function mountGlobalBannerAd(){
   };
 
   const script = document.createElement("script");
+  script.id = "ms-ad-network-script";
   script.dataset.cfasync = "false";
   script.src = "https://bauval.org/22/40d0e53f9c4d865f67317bf6234d0802";
   script.async = true;
