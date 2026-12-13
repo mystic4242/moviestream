@@ -94,10 +94,26 @@ test("analytics event rejects unknown origins", async () => {
   assert.equal(response.status, 403);
 });
 
-test("admin dashboard is not served without configured Cloudflare Access authentication", async () => {
+test("admin login page can load without an authenticated session", async () => {
   const response = await worker.fetch(new Request("https://admin.movie-stream.site/"), {
-    ASSETS: { fetch: async () => new Response("must not be served") }
+    ASSETS: { fetch: async () => new Response("admin login") }
   });
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "admin login");
+});
+
+test("admin analytics API rejects requests without a valid session", async () => {
+  const response = await worker.fetch(new Request("https://admin.movie-stream.site/api/analytics/dashboard"), {
+    ANALYTICS_SQL: { query: async () => ({ data: [] }) }
+  });
+  assert.equal(response.status, 401);
+});
+
+test("admin login fails closed when the D1 binding is missing", async () => {
+  const response = await worker.fetch(new Request("https://admin.movie-stream.site/api/admin/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Origin": "https://admin.movie-stream.site" },
+    body: JSON.stringify({ email: "admin@example.com", password: "password", passphrase: "phrase" })
+  }), {});
   assert.equal(response.status, 503);
-  assert.match(await response.text(), /authentication is not configured/i);
 });
