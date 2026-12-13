@@ -3,7 +3,7 @@
 if (!["movie-stream.site", "anime.movie-stream.site"].includes(location.hostname)) return;
 const endpoint = "/api/analytics/event";
 const ua = navigator.userAgent || "";
-const browser = (() => {
+let browser = (() => {
   if (navigator.brave && /Brave/i.test(ua)) return "Brave";
   if (/Edg\//.test(ua)) return "Edge";
   if (/OPR\//.test(ua)) return "Opera";
@@ -58,6 +58,34 @@ function tick() {
 }
 ["pointerdown","keydown","scroll","touchstart"].forEach(type => addEventListener(type, () => { lastActivity = Date.now(); }, { passive: true }));
 addEventListener("hashchange", pageView);
+document.addEventListener("click", event => {
+  const view = event.target.closest("[data-view]");
+  if (view) {
+    activeView = String(view.dataset.view || "home").replace(/[^a-z0-9_-]/gi, "").slice(0, 24) || "home";
+    detailOpen = false;
+    setTimeout(pageView, 0);
+    return;
+  }
+  const detail = event.target.closest("[data-open], [data-id]");
+  if (detail) {
+    detailOpen = true;
+    setTimeout(pageView, 0);
+    return;
+  }
+  if (event.target.closest("#close-modal, #close-modal-button")) {
+    detailOpen = false;
+    setTimeout(pageView, 0);
+  }
+});
+addEventListener("keydown", event => {
+  if (event.key === "Escape" && detailOpen) {
+    detailOpen = false;
+    setTimeout(pageView, 0);
+  }
+});
+if (navigator.brave && typeof navigator.brave.isBrave === "function") {
+  navigator.brave.isBrave().then(isBrave => { if (isBrave) browser = "Brave"; }).catch(() => {});
+}
 addEventListener("pageshow", () => { lastTick = Date.now(); pageView(); });
 addEventListener("pagehide", flush);
 document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else { lastTick = Date.now(); lastActivity = Date.now(); } });
