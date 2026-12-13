@@ -16,14 +16,14 @@
     <p id="auth-copy" class="auth-copy">Enter all three credentials. Your one-time passphrase is consumed after a successful login.</p>
     <form id="login-form" class="auth-form">
       <label>Email address<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
-      <label>One-time passphrase<input name="passphrase" type="password" autocomplete="off" maxlength="128" required></label>
+      <label>Password<div class="password-field"><input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required><button class="reveal-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
+      <label>One-time passphrase<div class="password-field"><input name="passphrase" type="password" autocomplete="off" maxlength="128" required><button class="reveal-toggle" type="button" data-password-toggle aria-label="Show passphrase" title="Show passphrase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
       <button class="button primary" type="submit">Sign in securely</button>
     </form>
     <form id="setup-form" class="auth-form" hidden>
-      <label>Setup token<input name="setupToken" type="password" autocomplete="off" required></label>
+      <label>Setup token<div class="password-field"><input name="setupToken" type="password" autocomplete="off" required><button class="reveal-toggle" type="button" data-password-toggle aria-label="Show setup token" title="Show setup token"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
       <label>Admin email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
-      <label>Create password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+      <label>Create password<div class="password-field"><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required><button class="reveal-toggle" type="button" data-password-toggle aria-label="Show password" title="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
       <button class="button primary" type="submit">Create admin account</button>
     </form>
     <div id="auth-message" class="auth-message" role="status" aria-live="polite"></div>
