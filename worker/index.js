@@ -221,14 +221,17 @@ async function loginAdmin(request, env) {
     const token = randomToken();
     const tokenHash = await sha256(token);
     const nonce = randomToken(16);
+    const nextPassphrase = randomToken(24);
+    const nextPhraseSalt = await newSalt();
+    const nextPhraseHash = await passwordHash(nextPassphrase, nextPhraseSalt);
     const now = Math.floor(Date.now() / 1000);
     const results = await db.batch([
-      db.prepare("UPDATE admin_credentials SET phrase_salt = NULL, phrase_hash = NULL, last_phrase_nonce = ?, updated_at = ? WHERE id = 1 AND phrase_hash = ?").bind(nonce, now, row.phrase_hash),
+      db.prepare("UPDATE admin_credentials SET phrase_salt = ?, phrase_hash = ?, last_phrase_nonce = ?, updated_at = ? WHERE id = 1 AND phrase_hash = ?").bind(nextPhraseSalt, nextPhraseHash, nonce, now, row.phrase_hash),
       db.prepare("INSERT INTO admin_sessions (token_hash, created_at, expires_at, last_seen_at) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM admin_credentials WHERE id = 1 AND last_phrase_nonce = ?)").bind(tokenHash, now, now + SESSION_SECONDS, now, nonce),
       db.prepare("DELETE FROM admin_rate_limits WHERE bucket = ?").bind(await sha256(email))
     ]);
     if (!results[0]?.meta?.changes || !results[1]?.meta?.changes) return adminJson({ error: "That passphrase has already been used. Generate a new one from an active session." }, 401);
-    return adminJson({ authenticated: true, expiresIn: SESSION_SECONDS }, 200, { "Set-Cookie": sessionCookie(token) });
+    return adminJson({ authenticated: true, expiresIn: SESSION_SECONDS, nextPassphrase }, 200, { "Set-Cookie": sessionCookie(token) });
   } catch (_) { return adminJson({ error: "Login service is temporarily unavailable." }, 503); }
 }
 async function logoutAdmin(request, env) {
