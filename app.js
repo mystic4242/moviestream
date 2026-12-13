@@ -154,25 +154,3 @@ $("#provider-sort").addEventListener("change",e=>showProvider(state.providerId,s
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search-input").focus();}if(e.key==="Escape")closeModal();if((e.key==="Enter"||e.key===" ")&&e.target.matches(".poster-card[data-open]")){e.preventDefault();openDetail(Number(e.target.dataset.open),e.target.dataset.type);}});
 loadHome();
 
-function mountGlobalBannerAd(){
-  const slot = $("#global-banner-ad");
-  if (!slot || slot.dataset.loaded === "true") return;
-
-  slot.dataset.loaded = "true";
-  window.atOptions = {
-    key: "40d0e53f9c4d865f67317bf6234d0802",
-    format: "iframe",
-    height: 50,
-    width: 320,
-    params: {}
-  };
-
-  const script = document.createElement("script");
-  script.id = "ms-ad-network-script";
-  script.dataset.cfasync = "false";
-  script.src = "https://bauval.org/22/40d0e53f9c4d865f67317bf6234d0802";
-  script.async = true;
-  slot.appendChild(script);
-}
-
-mountGlobalBannerAd();
