@@ -7,7 +7,6 @@ const ALLOWED = [
   /^\/tv\/\d+\/season\/\d+$/, /^\/search\/(multi|movie|tv)$/
 ];
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
-let accessKeysCache = { expires: 0, keys: null };
 
 export default {
   async fetch(request, env) {
@@ -186,10 +185,13 @@ async function setupAdmin(request, env) {
     const token = randomToken();
     const tokenHash = await sha256(token);
     const now = Math.floor(Date.now() / 1000);
-    await db.prepare("INSERT INTO admin_credentials (id, email, password_salt, password_hash, phrase_salt, phrase_hash, created_at, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(email, passwordSalt, passwordDigest, phraseSalt, phraseDigest, now, now).run();
-    await db.prepare("INSERT INTO admin_sessions (token_hash, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?)")
-      .bind(tokenHash, now, now + SESSION_SECONDS, now).run();
+    const results = await db.batch([
+      db.prepare("INSERT INTO admin_credentials (id, email, password_salt, password_hash, phrase_salt, phrase_hash, created_at, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(email, passwordSalt, passwordDigest, phraseSalt, phraseDigest, now, now),
+      db.prepare("INSERT INTO admin_sessions (token_hash, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?)")
+        .bind(tokenHash, now, now + SESSION_SECONDS, now)
+    ]);
+    if (!results[0]?.meta?.changes || !results[1]?.meta?.changes) return adminJson({ error: "Initial setup could not be completed." }, 503);
     return adminJson({ authenticated: true, initialPassphrase: phrase, message: "Save this one-time passphrase now. It will not be shown again." }, 200, { "Set-Cookie": sessionCookie(token) });
   } catch (_) { return adminJson({ error: "Setup could not be completed. Check the database schema and try again." }, 503); }
 }
