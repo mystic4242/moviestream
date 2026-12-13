@@ -10,7 +10,8 @@ if (navigator.brave && typeof navigator.brave.isBrave === "function") {
 const device = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iPod/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Macintosh|Mac OS X/i.test(ua) ? "macOS" : /Linux/i.test(ua) ? "Linux" : "Other";
 let activeView = "home";
 let detailOpen = false;
-const currentPage = () => "/" + (detailOpen ? "details" : activeView);
+let playerOpen = false;
+const currentPage = () => "/" + (playerOpen ? "player" : detailOpen ? "details" : activeView);
 function send(event, seconds, page) {
   const payload = { event, browser, device, page: page || currentPage() };
   if (event === "time") payload.seconds = seconds;
@@ -57,17 +58,26 @@ document.addEventListener("click", event => {
   if (view) {
     activeView = String(view.dataset.view || "home").replace(/[^a-z0-9_-]/gi, "").slice(0, 24) || "home";
     detailOpen = false;
+    playerOpen = false;
     setTimeout(pageView, 0);
     return;
   }
   const detail = target.closest("[data-open], [data-id]");
   if (detail) {
     detailOpen = true;
+    playerOpen = false;
+    setTimeout(pageView, 0);
+    return;
+  }
+  if (target.closest("#start-play, #watch")) {
+    detailOpen = true;
+    playerOpen = true;
     setTimeout(pageView, 0);
     return;
   }
   if (target.closest("#close-modal, #close-modal-button, #modal-backdrop")) {
     detailOpen = false;
+    playerOpen = false;
     setTimeout(pageView, 0);
   }
 });
@@ -81,6 +91,7 @@ document.addEventListener("submit", event => {
 addEventListener("keydown", event => {
   if (event.key === "Escape" && detailOpen) {
     detailOpen = false;
+    playerOpen = false;
     setTimeout(pageView, 0);
   }
 });
