@@ -193,7 +193,10 @@ async function setupAdmin(request, env) {
     ]);
     if (!results[0]?.meta?.changes || !results[1]?.meta?.changes) return adminJson({ error: "Initial setup could not be completed." }, 503);
     return adminJson({ authenticated: true, initialPassphrase: phrase, message: "Save this one-time passphrase now. It will not be shown again." }, 200, { "Set-Cookie": sessionCookie(token) });
-  } catch (_) { return adminJson({ error: "Setup could not be completed. Check the database schema and try again." }, 503); }
+  } catch (error) {
+    console.error("Admin setup failed:", error?.name || "Error", String(error?.message || error).slice(0, 300));
+    return adminJson({ error: "Setup could not be completed. Check the database schema and try again." }, 503);
+  }
 }
 async function rateLimitLogin(db, email) {
   const bucket = await sha256(email);
