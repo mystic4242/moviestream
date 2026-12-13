@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#07110e"><title>Analytics · MovieStream</title>
+<link rel="stylesheet" href="/admin/styles.css">
+<script src="/admin/app.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar"><a class="brand" href="/">Movie<span>Stream</span><small>ADMIN</small></a><div class="nav-label">WORKSPACE</div><a class="nav-item active" href="#overview"><span class="nav-icon">▦</span> Overview</a><div class="sidebar-foot"><span class="status-dot"></span> Privacy-first analytics</div></aside>
+<main class="main">
+<header class="topbar"><div><div class="eyebrow">MOVIESTREAM / INSIGHTS</div><h1>Analytics overview</h1></div><div class="top-actions"><label class="range-label">Period <select id="range"><option value="1d">24 hours</option><option value="7d" selected>7 days</option><option value="30d">30 days</option><option value="90d">90 days</option></select></label><button id="refresh" class="button">Refresh</button><button id="logout" class="button subtle">Sign out</button></div></header>
+<div id="error" class="error" hidden></div>
+<section class="metrics">
+<article class="metric"><span>Total visits</span><strong id="visits">—</strong><small>Page views across both sites</small></article>
+<article class="metric"><span>Active time</span><strong id="active-time">—</strong><small>Time with the page visible and active</small></article>
+<article class="metric"><span>Avg. time per visit</span><strong id="average-time">—</strong><small>Estimated from active-time events</small></article>
+<article class="metric"><span>Countries</span><strong id="countries-count">—</strong><small>Countries represented in visits</small></article>
+</section>
+<section class="grid two">
+<article class="panel"><div class="panel-head"><div><span class="eyebrow">AUDIENCE</span><h2>Top countries</h2></div></div><div id="countries" class="rank-list"><div class="empty">Loading analytics…</div></div></article>
+<article class="panel"><div class="panel-head"><div><span class="eyebrow">TECHNOLOGY</span><h2>Browsers</h2></div></div><div id="browsers" class="rank-list"><div class="empty">Loading analytics…</div></div></article>
+<article class="panel"><div class="panel-head"><div><span class="eyebrow">DEVICES</span><h2>Device types</h2></div></div><div id="devices" class="rank-list"><div class="empty">Loading analytics…</div></div></article>
+<article class="panel"><div class="panel-head"><div><span class="eyebrow">PLATFORMS</span><h2>Site split</h2></div></div><div id="sites" class="rank-list"><div class="empty">Loading analytics…</div></div></article>
+</section>
+<section class="panel"><div class="panel-head"><div><span class="eyebrow">CONTENT</span><h2>Most visited pages</h2></div></div><div id="pages" class="table-wrap"><div class="empty">Loading analytics…</div></div></section>
+<section class="panel"><div class="panel-head"><div><span class="eyebrow">ACTIVITY</span><h2>Visits by day</h2></div></div><div id="daily" class="daily-chart"><div class="empty">Loading analytics…</div></div></section>
+<footer class="footer"><span>MovieStream Analytics</span><span>Aggregated reporting · No IP addresses or visitor IDs stored</span></footer>
+</main></div>
+</body></html>
