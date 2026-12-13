@@ -24,3 +24,18 @@ CREATE TABLE IF NOT EXISTS admin_rate_limits (
   window_started_at INTEGER NOT NULL,
   blocked_until INTEGER NOT NULL DEFAULT 0
 );
+
+-- Anonymous, aggregated daily analytics. No IP addresses or visitor identifiers.
+CREATE TABLE IF NOT EXISTS analytics_daily (
+  day TEXT NOT NULL,
+  event TEXT NOT NULL CHECK (event IN ('view', 'time')),
+  country TEXT NOT NULL,
+  browser TEXT NOT NULL,
+  device TEXT NOT NULL,
+  site TEXT NOT NULL,
+  page TEXT NOT NULL,
+  visits INTEGER NOT NULL DEFAULT 0,
+  active_seconds INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, event, country, browser, device, site, page)
+);
+CREATE INDEX IF NOT EXISTS idx_analytics_daily_day_event ON analytics_daily(day, event);
