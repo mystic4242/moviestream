@@ -10,7 +10,26 @@ const duration = seconds => {
   return Math.floor(m / 60) + "h " + (m % 60) + "m";
 };
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function rankList(target, rows, key, total) {
+async function api(path, options = {}) {
+  const response = await fetch(path, { credentials: "same-origin", cache: "no-store", ...options, headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
+  const data = response.status === 204 ? {} : await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed.");
+  return data;
+}
+function authMessage(message, isError = true) {
+  $("auth-message").textContent = message || "";
+  $("auth-message").classList.toggle("is-error", !!isError);
+}
+function showDashboard() {
+  $("auth-view").hidden = true;
+  $("dashboard-view").hidden = false;
+  load();
+}
+function showLogin() {
+  $("dashboard-view").hidden = true;
+  $("auth-view").hidden = false;
+}
+function rankList(target, rows, key) {
   const root = $(target);
   if (!rows || !rows.length) { root.innerHTML = '<div class="empty">No data in this period yet.</div>'; return; }
   rows = rows.slice(0, 10);
@@ -37,10 +56,7 @@ async function load() {
   $("error").hidden = true;
   $("refresh").disabled = true;
   try {
-    const response = await fetch("/api/analytics/dashboard?range=" + encodeURIComponent($("range").value), { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
-    if (response.status === 401 || response.status === 403) { location.reload(); return; }
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Unable to load analytics.");
+    const data = await api("/api/analytics/dashboard?range=" + encodeURIComponent($("range").value));
     $("visits").textContent = number(data.summary.visits);
     $("active-time").textContent = duration(data.summary.activeSeconds);
     $("average-time").textContent = duration(data.summary.averageSeconds);
@@ -52,12 +68,64 @@ async function load() {
     renderPages(data.pages);
     renderDaily(data.daily);
   } catch (error) {
+    if (/authentication required/i.test(error.message)) { showLogin(); return; }
     $("error").textContent = error.message || "Analytics could not be loaded.";
     $("error").hidden = false;
   } finally { $("refresh").disabled = false; }
 }
+$("login-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const button = event.currentTarget.querySelector("button[type=submit]");
+  button.disabled = true; authMessage("Checking credentials…", false);
+  try {
+    await api("/api/admin/login", { method: "POST", body: JSON.stringify({ email: form.get("email"), password: form.get("password"), passphrase: form.get("passphrase") }) });
+    event.currentTarget.reset(); authMessage(""); showDashboard();
+  } catch (error) { authMessage(error.message); }
+  finally { button.disabled = false; }
+});
+$("toggle-setup").addEventListener("click", () => {
+  const setup = $("setup-form").hidden;
+  $("setup-form").hidden = !setup; $("login-form").hidden = setup;
+  $("toggle-setup").textContent = setup ? "Back to sign in" : "First-time setup";
+  $("auth-title").textContent = setup ? "Create admin account" : "Admin sign in";
+  $("auth-copy").textContent = setup ? "One-time initialization. The setup token is configured as a Worker secret and becomes unusable after the account is created." : "Enter all three credentials. Your one-time passphrase is consumed after a successful login.";
+  authMessage("");
+});
+$("setup-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget), button = event.currentTarget.querySelector("button[type=submit]");
+  button.disabled = true; authMessage("Creating your admin account…", false);
+  try {
+    const data = await api("/api/admin/setup", { method: "POST", body: JSON.stringify({ setupToken: form.get("setupToken"), email: form.get("email"), password: form.get("password") }) });
+    $("initial-phrase-value").textContent = data.initialPassphrase;
+    $("initial-phrase").hidden = false;
+    $("toggle-setup").hidden = true;
+    event.currentTarget.reset();
+    authMessage("Account created. Save the one-time passphrase below before continuing.", false);
+    showDashboard();
+  } catch (error) { authMessage(error.message); }
+  finally { button.disabled = false; }
+});
+async function copyValue(value, button) {
+  try { await navigator.clipboard.writeText(value); button.textContent = "Copied"; setTimeout(() => { button.textContent = "Copy passphrase"; }, 1600); }
+  catch (_) { authMessage("Clipboard unavailable. Select and copy the passphrase manually."); }
+}
+$("copy-initial-phrase").addEventListener("click", () => copyValue($("initial-phrase-value").textContent, $("copy-initial-phrase")));
+$("copy-next-phrase").addEventListener("click", () => copyValue($("next-phrase-value").textContent, $("copy-next-phrase")));
+$("new-passphrase").addEventListener("click", async () => {
+  $("new-passphrase").disabled = true;
+  try {
+    const data = await api("/api/admin/passphrase", { method: "POST", body: "{}" });
+    $("next-phrase-value").textContent = data.passphrase;
+    $("next-phrase").hidden = false;
+  } catch (error) { $("error").textContent = error.message; $("error").hidden = false; }
+  finally { $("new-passphrase").disabled = false; }
+});
+$("logout").addEventListener("click", async () => {
+  try { await api("/api/admin/logout", { method: "POST", body: "{}" }); } finally { showLogin(); }
+});
 $("refresh").addEventListener("click", load);
 $("range").addEventListener("change", load);
-$("logout").addEventListener("click", () => { location.href = "/cdn-cgi/access/logout"; });
-load();
+api("/api/admin/session").then(() => showDashboard()).catch(() => showLogin());
 })();
