@@ -73,6 +73,7 @@
   }, true);
 
   window.addEventListener("online", () => {
+    adResourceFailed = false;
     checked = false;
     window.setTimeout(checkAdBait, 700);
   });
