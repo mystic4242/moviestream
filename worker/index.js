@@ -261,7 +261,8 @@ async function recordAnalyticsEvent(request, env, host) {
   const origin = request.headers.get("Origin");
   const allowedOrigins = ["https://movie-stream.site", "https://anime.movie-stream.site"];
   if (!allowedOrigins.includes(origin) || !["movie-stream.site", "anime.movie-stream.site"].includes(host)) return json({ error: "Origin not allowed" }, 403);
-  if (!env.MS_ANALYTICS) return json({ error: "Analytics is not configured" }, 503);
+  const db = env.MS_ADMIN_DB;
+  if (!db) return json({ error: "Analytics database is not configured" }, 503);
   let body;
   try {
     const length = Number(request.headers.get("Content-Length") || 0);
@@ -278,45 +279,48 @@ async function recordAnalyticsEvent(request, env, host) {
   const page = typeof body.page === "string" && /^\/[a-zA-Z0-9/_-]{0,70}$/.test(body.page) ? body.page.slice(0, 72) : "/";
   const seconds = event === "time" && Number.isFinite(body.seconds) ? Math.max(1, Math.min(60, Math.round(body.seconds))) : 0;
   if (event === "time" && !seconds) return json({ error: "Invalid duration" }, 400);
+  const day = new Date().toISOString().slice(0, 10);
   try {
-    env.MS_ANALYTICS.writeDataPoint({
-      blobs: [event, country, browser, device, site, page],
-      doubles: [event === "view" ? 1 : seconds],
-      indexes: [site]
-    });
+    await db.prepare(
+      "INSERT INTO analytics_daily (day, event, country, browser, device, site, page, visits, active_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
+      "ON CONFLICT(day, event, country, browser, device, site, page) DO UPDATE SET " +
+      "visits = visits + excluded.visits, active_seconds = active_seconds + excluded.active_seconds"
+    ).bind(day, event, country, browser, device, site, page, event === "view" ? 1 : 0, seconds).run();
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
-  } catch (_) { return json({ error: "Analytics write failed" }, 503); }
+  } catch (_) { return json({ error: "Analytics write failed. Check the D1 analytics table." }, 503); }
 }
 
 async function dashboard(env, url) {
-  if (!env.ANALYTICS_SQL) return json({ error: "Analytics query binding is not configured" }, 503);
-  const ranges = { "1d": "1 DAY", "7d": "7 DAY", "30d": "30 DAY", "90d": "90 DAY" };
-  const range = ranges[url.searchParams.get("range")] || "7 DAY";
-  const base = " FROM " + ANALYTICS_DATASET + " WHERE timestamp > NOW() - INTERVAL '" + range + "' ";
-  const run = async query => {
-    const result = await env.ANALYTICS_SQL.query({ query });
-    return result.data || [];
+  const db = env.MS_ADMIN_DB;
+  if (!db) return json({ error: "Analytics database is not configured" }, 503);
+  const ranges = { "1d": "-1 day", "7d": "-7 days", "30d": "-30 days", "90d": "-90 days" };
+  const range = url.searchParams.get("range") || "7d";
+  const modifier = ranges[range] || ranges["7d"];
+  const base = " FROM analytics_daily WHERE day >= date('now', ?) ";
+  const run = async (sql, ...params) => {
+    const result = await db.prepare(sql).bind(...params).all();
+    return result.results || [];
   };
   try {
     const results = await Promise.all([
-      run("SELECT sum(_sample_interval) AS visits" + base + "AND blob1 = 'view'"),
-      run("SELECT sum(double1 * _sample_interval) AS seconds" + base + "AND blob1 = 'time'"),
-      run("SELECT blob2 AS country, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY country ORDER BY visits DESC"),
-      run("SELECT blob3 AS browser, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY browser ORDER BY visits DESC LIMIT 8"),
-      run("SELECT blob4 AS device, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY device ORDER BY visits DESC LIMIT 8"),
-      run("SELECT blob5 AS site, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY site ORDER BY visits DESC LIMIT 4"),
-      run("SELECT blob6 AS page, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY page ORDER BY visits DESC LIMIT 10"),
-      run("SELECT toDate(timestamp) AS day, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY day ORDER BY day")
+      run("SELECT COALESCE(SUM(visits), 0) AS visits" + base + "AND event = 'view'", modifier),
+      run("SELECT COALESCE(SUM(active_seconds), 0) AS seconds" + base + "AND event = 'time'", modifier),
+      run("SELECT country, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY country ORDER BY visits DESC LIMIT 20", modifier),
+      run("SELECT browser, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY browser ORDER BY visits DESC LIMIT 8", modifier),
+      run("SELECT device, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY device ORDER BY visits DESC LIMIT 8", modifier),
+      run("SELECT site, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY site ORDER BY visits DESC LIMIT 4", modifier),
+      run("SELECT page, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY page ORDER BY visits DESC LIMIT 10", modifier),
+      run("SELECT day, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY day ORDER BY day", modifier)
     ]);
     const visits = Number(results[0][0] && results[0][0].visits || 0);
     const seconds = Number(results[1][0] && results[1][0].seconds || 0);
     return json({
-      range: url.searchParams.get("range") || "7d",
+      range,
       summary: { visits, activeSeconds: seconds, averageSeconds: visits ? seconds / visits : 0 },
       countries: results[2], browsers: results[3], devices: results[4], sites: results[5], pages: results[6], daily: results[7],
-      privacy: { storesIp: false, visitorIds: false, uniqueVisitorsAvailable: false }
+      privacy: { storesIp: false, visitorIds: false, uniqueVisitorsAvailable: false, storage: "aggregated daily totals" }
     });
-  } catch (_) { return json({ error: "Analytics query failed. Check the Analytics SQL binding and dataset." }, 503); }
+  } catch (_) { return json({ error: "Analytics query failed. Check that the analytics_daily table exists in D1." }, 503); }
 }
 
 function json(data, status = 200) {
