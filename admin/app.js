@@ -98,8 +98,8 @@ $("setup-form").addEventListener("submit", async event => {
   button.disabled = true; authMessage("Creating your admin account…", false);
   try {
     const data = await api("/api/admin/setup", { method: "POST", body: JSON.stringify({ setupToken: form.get("setupToken"), email: form.get("email"), password: form.get("password") }) });
-    $("initial-phrase-value").textContent = data.initialPassphrase;
-    $("initial-phrase").hidden = false;
+    $("next-phrase-value").textContent = data.initialPassphrase;
+    $("next-phrase").hidden = false;
     $("toggle-setup").hidden = true;
     event.currentTarget.reset();
     authMessage("Account created. Save the one-time passphrase below before continuing.", false);
