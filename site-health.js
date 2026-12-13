@@ -3,7 +3,6 @@
 
   const GATE_ID = "ms-adblock-gate";
   const CHECK_MS = 1600;
-  let adScriptFailed = false;
   let finished = false;
 
   const style = document.createElement("style");
@@ -48,7 +47,7 @@
         <div class="ms-gate-actions">
           <button type="button" id="ms-gate-recheck">I've disabled it — reload</button>
         </div>
-        <p class="ms-gate-foot">If you don't use an ad blocker, check your browser's content protection or network filtering settings, then reload.</p>
+        <p class="ms-gate-foot">If you don't use an ad blocker, your browser or network may be filtering the check. Try allowing ads for this site, then reload.</p>
       </div>`;
     document.body.appendChild(gate);
     document.getElementById("ms-gate-recheck").addEventListener("click", () => location.reload());
@@ -72,32 +71,24 @@
       return;
     }
 
+    // Use one conventional bait class and only strong CSS hiding signals.
+    // Ad-provider request failures are deliberately NOT used: outages and network
+    // filtering must never lock out otherwise legitimate visitors.
     const bait = document.createElement("div");
-    bait.className = "adsbox ad-unit ad-placement";
+    bait.className = "adsbox";
     bait.setAttribute("aria-hidden", "true");
     bait.style.cssText = "position:absolute!important;left:-10000px!important;top:-10000px!important;width:12px!important;height:12px!important;overflow:hidden!important;pointer-events:none!important";
     document.body.appendChild(bait);
 
     window.setTimeout(() => {
       const css = getComputedStyle(bait);
-      const baitBlocked = css.display === "none" || css.visibility === "hidden" ||
-        Number.parseFloat(css.opacity) === 0 || bait.offsetWidth === 0 || bait.offsetHeight === 0;
+      const baitBlocked = css.display === "none" || css.visibility === "hidden";
       bait.remove();
 
-      // A failed ad request alone can also mean a temporary provider/network outage.
-      // The ad-bait test is an independent signal; online status avoids gating offline visitors.
-      const online = navigator.onLine !== false;
-      finish(online && (baitBlocked || adScriptFailed));
+      // Fail open whenever the browser is offline or the result is inconclusive.
+      finish(navigator.onLine !== false && baitBlocked);
     }, CHECK_MS);
   }
-
-  document.addEventListener("error", event => {
-    const target = event.target;
-    if (target instanceof HTMLScriptElement &&
-        /(?:abscloud\.org|bauval\.org)/i.test(target.src)) {
-      adScriptFailed = true;
-    }
-  }, true);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", runCheck, { once: true });
