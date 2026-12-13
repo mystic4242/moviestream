@@ -466,3 +466,7 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
 @media(max-width:600px){
   .home-bottom-ad{margin:28px auto 18px;padding:12px 0}
 }
+
+/* Reuse one of the four existing banner slots below the active video player. */
+#player-container #streaming-ad-slot{width:100%;max-width:100%;margin:14px auto 4px;min-height:50px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#player-container #streaming-ad-slot iframe{max-width:100%;}
