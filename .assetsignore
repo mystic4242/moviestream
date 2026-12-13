@@ -1,2 +1,4 @@
-.git/
-.wrangler/
+**/.git
+**/.git/**
+**/.wrangler
+**/.wrangler/**
