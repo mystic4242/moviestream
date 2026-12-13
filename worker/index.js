@@ -17,6 +17,7 @@ export default {
     if (host === "admin.movie-stream.site") {
       const authRoutes = new Set(["/api/admin/setup", "/api/admin/login", "/api/admin/session", "/api/admin/logout", "/api/admin/passphrase"]);
       if (authRoutes.has(url.pathname)) {
+        if (request.method === "POST" && request.headers.get("Origin") !== "https://admin.movie-stream.site") return json({ error: "Origin not allowed" }, 403);
         if (request.method === "OPTIONS") return new Response(null, { headers: adminCorsHeaders });
         if (url.pathname === "/api/admin/session" && request.method === "GET") {
           const session = await getAdminSession(request, env);
@@ -43,7 +44,7 @@ export default {
       headers.set("X-Content-Type-Options", "nosniff");
       headers.set("Referrer-Policy", "no-referrer");
       headers.set("X-Frame-Options", "DENY");
-      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
 
