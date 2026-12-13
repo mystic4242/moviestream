@@ -80,7 +80,7 @@ $("login-form").addEventListener("submit", async event => {
   button.disabled = true; authMessage("Checking credentials…", false);
   try {
     await api("/api/admin/login", { method: "POST", body: JSON.stringify({ email: form.get("email"), password: form.get("password"), passphrase: form.get("passphrase") }) });
-    event.currentTarget.reset(); authMessage(""); showDashboard();
+    event.currentTarget.reset(); $("next-phrase").hidden = true; $("next-phrase-value").textContent = ""; authMessage(""); showDashboard();
   } catch (error) { authMessage(error.message); }
   finally { button.disabled = false; }
 });
@@ -123,7 +123,7 @@ $("new-passphrase").addEventListener("click", async () => {
   finally { $("new-passphrase").disabled = false; }
 });
 $("logout").addEventListener("click", async () => {
-  try { await api("/api/admin/logout", { method: "POST", body: "{}" }); } finally { showLogin(); }
+  try { await api("/api/admin/logout", { method: "POST", body: "{}" }); } finally { $("next-phrase").hidden = true; $("next-phrase-value").textContent = ""; showLogin(); }
 });
 $("refresh").addEventListener("click", load);
 $("range").addEventListener("change", load);
