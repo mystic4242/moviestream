@@ -3,6 +3,13 @@ keep_vars = true
 main = "worker/index.js"
 compatibility_date = "2026-12-01"
 
+[[analytics_engine_datasets]]
+binding = "MS_ANALYTICS"
+dataset = "moviestream_visitors"
+
+[analytics]
+binding = "ANALYTICS_SQL"
+
 [assets]
 directory = "."
 binding = "ASSETS"
