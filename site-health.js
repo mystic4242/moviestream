@@ -1,6 +1,7 @@
 /*!
  * MovieStream browser and ad-block notice
- * First-party, non-invasive checks. No blocking or browser-setting changes.
+ * Uses the locally hosted just-detect-adblock library plus first-party checks.
+ * Non-blocking: visitors can always dismiss the reminder and keep streaming.
  */
 (() => {
   "use strict";
@@ -12,7 +13,6 @@
   let adScriptFailed = false;
   let adScriptLoaded = false;
 
-  // Observe the real ad script request before the page's footer scripts execute.
   document.addEventListener("error", event => {
     const target = event.target;
     if (target && target.tagName === "SCRIPT" &&
@@ -48,8 +48,37 @@
         return Boolean(await navigator.brave.isBrave());
       }
     } catch (_) {}
-    // User-agent fallback only; some Brave versions intentionally omit the token.
     return /Brave/i.test(navigator.userAgent || "");
+  }
+
+  function getBrowser(isBrave) {
+    if (isBrave) return "Brave";
+    const ua = navigator.userAgent || "";
+    if (/Edg\//.test(ua)) return "Edge";
+    if (/Firefox\//.test(ua)) return "Firefox";
+    if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return "Safari";
+    if (/OPR\//.test(ua)) return "Opera";
+    return "Other";
+  }
+
+  function loadDetectorLibrary() {
+    if (window.justDetectAdblock) return Promise.resolve(true);
+    return new Promise(resolve => {
+      const script = document.createElement("script");
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(value);
+      };
+      const timer = window.setTimeout(() => finish(false), 3000);
+      script.src = "/vendor/just-detect-adblock.js";
+      script.async = true;
+      script.onload = () => finish(Boolean(window.justDetectAdblock));
+      script.onerror = () => finish(false);
+      (document.head || document.documentElement).appendChild(script);
+    });
   }
 
   function checkBaitElement() {
@@ -60,7 +89,6 @@
       bait.setAttribute("aria-hidden", "true");
       bait.style.cssText = "position:absolute!important;left:-10000px!important;top:-10000px!important;width:12px!important;height:12px!important;overflow:hidden!important;pointer-events:none!important";
       document.body.appendChild(bait);
-
       requestAnimationFrame(() => {
         const css = getComputedStyle(bait);
         const blocked = !bait.isConnected || bait.offsetHeight === 0 ||
@@ -85,25 +113,36 @@
     });
   }
 
+  async function checkWithLibrary() {
+    if (!await loadDetectorLibrary()) return null;
+    try {
+      return await Promise.race([
+        window.justDetectAdblock.detectAnyAdblocker(),
+        new Promise(resolve => window.setTimeout(() => resolve(null), 4500))
+      ]);
+    } catch (_) {
+      return null;
+    }
+  }
+
   function showNotice(browser, isBlocked) {
     if (dismissed || document.getElementById(NOTICE_ID) || !document.body) return;
-
     const notice = document.createElement("aside");
     notice.id = NOTICE_ID;
     notice.setAttribute("role", "status");
+
     const copy = document.createElement("div");
     copy.className = "ms-notice-copy";
-
     const title = document.createElement("strong");
     title.textContent = "Support MovieStream";
     const message = document.createElement("span");
 
     if (browser === "Brave") {
-      message.textContent = "Brave Shields may block ads. If you'd like to support MovieStream, consider allowing ads for this site.";
-    } else if (isBlocked) {
-      message.textContent = "It looks like an ad blocker may be blocking our ads. Consider allowing ads on this site to support MovieStream.";
+      message.textContent = isBlocked
+        ? "Brave Shields appears to be blocking ads. Consider allowing ads on this site to support MovieStream."
+        : "Brave Shields can limit ads. If you'd like to support MovieStream, consider allowing ads for this site.";
     } else {
-      message.textContent = "Ads help keep MovieStream free. Thanks for supporting the site.";
+      message.textContent = "An ad blocker may be limiting our ads. Consider allowing ads on this site to support MovieStream.";
     }
 
     const close = document.createElement("button");
@@ -122,34 +161,34 @@
   }
 
   async function init() {
-    const browser = await detectBrave().then(isBrave => isBrave ? "Brave" :
-      (/Edg\//.test(navigator.userAgent) ? "Edge" :
-       (/Firefox\//.test(navigator.userAgent) ? "Firefox" :
-        (/Safari\//.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) ? "Safari" : "Other"))));
+    const isBrave = await detectBrave();
+    const browser = getBrowser(isBrave);
 
-    const [baitBlocked, scriptResult] = await Promise.all([
+    const [libraryResult, baitBlocked, scriptResult] = await Promise.all([
+      checkWithLibrary(),
       checkBaitElement(),
       waitForAdScriptResult()
     ]);
 
-    // The hidden bait and a failed first-party-configured ad script are the
-    // strongest signals. A timeout is treated as unknown, not as ad blocking.
-    const isBlocked = Boolean(baitBlocked || scriptResult === "failed");
     const signals = [];
+    if (libraryResult === true) signals.push("just-detect-adblock");
     if (baitBlocked) signals.push("bait-element");
     if (scriptResult === "failed") signals.push("ad-script-error");
 
-    // Expose a page-local diagnostic flag only; no fingerprint or remote logging.
+    const isBlocked = signals.length > 0;
     window.__MOVIESTREAM_ADBLOCK__ = {
       browser,
       detected: isBlocked,
+      libraryResult,
+      adScript: scriptResult,
       signals
     };
     document.documentElement.dataset.msAdblock = isBlocked ? "detected" : "not-detected";
     document.documentElement.dataset.msBrowser = browser.toLowerCase();
 
-    // Brave gets a gentle reminder even when its Shields do not block this page.
-    if (browser === "Brave" || isBlocked) showNotice(browser, isBlocked);
+    // Brave always gets the optional reminder; other browsers only get it
+    // when at least one detector reports a likely block.
+    if (isBrave || isBlocked) showNotice(browser, isBlocked);
   }
 
   function start() {
