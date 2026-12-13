@@ -2,11 +2,33 @@
 
 ## Analytics
 - Dashboard: `https://admin.movie-stream.site`.
-- Cloudflare Workers Analytics Engine dataset: `moviestream_visitors`.
+- Analytics storage: aggregated daily totals in the existing D1 database, table `analytics_daily`.
 - Country, browser, device, site, page-view and approximate active-time aggregates.
-- The analytics dataset does not store IP addresses, raw user-agent strings, cookies, account identifiers or visitor/session IDs.
+- No IP addresses, raw user-agent strings, cookies, account identifiers or visitor/session IDs are stored in analytics.
 - Unique people and returning individuals are deliberately not measured. Counts are page views, not unique visitors.
 - Cloudflare itself still processes visitor IP addresses for network delivery and country derivation.
+
+### Analytics database migration
+The Worker now writes anonymous daily aggregates directly to D1. No Analytics Engine dataset or Analytics SQL binding is required.
+After deploying the updated Worker, open the existing D1 database console and execute only this SQL (the statement is safe to run more than once):
+
+```sql
+CREATE TABLE IF NOT EXISTS analytics_daily (
+  day TEXT NOT NULL,
+  event TEXT NOT NULL CHECK (event IN ('view', 'time')),
+  country TEXT NOT NULL,
+  browser TEXT NOT NULL,
+  device TEXT NOT NULL,
+  site TEXT NOT NULL,
+  page TEXT NOT NULL,
+  visits INTEGER NOT NULL DEFAULT 0,
+  active_seconds INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, event, country, browser, device, site, page)
+);
+CREATE INDEX IF NOT EXISTS idx_analytics_daily_day_event ON analytics_daily(day, event);
+```
+
+The system stores daily grouped totals rather than individual visitor event records. Dashboard ranges are 1, 7, 30 and 90 days.
 
 ## Custom admin authentication
 
