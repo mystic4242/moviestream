@@ -3,16 +3,44 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#07110e"><title>Analytics · MovieStream</title>
+<meta name="theme-color" content="#07110e"><title>Admin · MovieStream</title>
 <link rel="stylesheet" href="/admin/styles.css">
 <script src="/admin/app.js" defer></script>
 </head>
 <body>
-<div class="layout">
+<section id="auth-view" class="auth-shell">
+  <div class="auth-card">
+    <a class="brand auth-brand" href="/">Movie<span>Stream</span><small>ADMIN</small></a>
+    <div class="eyebrow">RESTRICTED WORKSPACE</div>
+    <h1 id="auth-title">Admin sign in</h1>
+    <p id="auth-copy" class="auth-copy">Enter all three credentials. Your one-time passphrase is consumed after a successful login.</p>
+    <form id="login-form" class="auth-form">
+      <label>Email address<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+      <label>One-time passphrase<input name="passphrase" type="password" autocomplete="off" maxlength="128" required></label>
+      <button class="button primary" type="submit">Sign in securely</button>
+    </form>
+    <form id="setup-form" class="auth-form" hidden>
+      <label>Setup token<input name="setupToken" type="password" autocomplete="off" required></label>
+      <label>Admin email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+      <label>Create password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+      <button class="button primary" type="submit">Create admin account</button>
+    </form>
+    <div id="auth-message" class="auth-message" role="status" aria-live="polite"></div>
+    <div id="initial-phrase" class="phrase-result" hidden>
+      <span class="eyebrow">SAVE THIS NOW · SHOWN ONCE</span>
+      <code id="initial-phrase-value"></code>
+      <button id="copy-initial-phrase" class="button" type="button">Copy passphrase</button>
+    </div>
+    <button id="toggle-setup" class="text-button" type="button">First-time setup</button>
+  </div>
+</section>
+<div id="dashboard-view" class="layout" hidden>
 <aside class="sidebar"><a class="brand" href="/">Movie<span>Stream</span><small>ADMIN</small></a><div class="nav-label">WORKSPACE</div><a class="nav-item active" href="#overview"><span class="nav-icon">▦</span> Overview</a><div class="sidebar-foot"><span class="status-dot"></span> Privacy-first analytics</div></aside>
 <main class="main">
-<header class="topbar"><div><div class="eyebrow">MOVIESTREAM / INSIGHTS</div><h1>Analytics overview</h1></div><div class="top-actions"><label class="range-label">Period <select id="range"><option value="1d">24 hours</option><option value="7d" selected>7 days</option><option value="30d">30 days</option><option value="90d">90 days</option></select></label><button id="refresh" class="button">Refresh</button><button id="logout" class="button subtle">Sign out</button></div></header>
+<header class="topbar"><div><div class="eyebrow">MOVIESTREAM / INSIGHTS</div><h1>Analytics overview</h1></div><div class="top-actions"><label class="range-label">Period <select id="range"><option value="1d">24 hours</option><option value="7d" selected>7 days</option><option value="30d">30 days</option><option value="90d">90 days</option></select></label><button id="refresh" class="button" type="button">Refresh</button><button id="new-passphrase" class="button" type="button">Generate next passphrase</button><button id="logout" class="button subtle" type="button">Sign out</button></div></header>
 <div id="error" class="error" hidden></div>
+<div id="next-phrase" class="phrase-result inline-phrase" hidden><span class="eyebrow">NEW ONE-TIME PASSPHRASE · SAVE IT NOW</span><code id="next-phrase-value"></code><button id="copy-next-phrase" class="button" type="button">Copy passphrase</button></div>
 <section class="metrics">
 <article class="metric"><span>Total visits</span><strong id="visits">—</strong><small>Page views across both sites</small></article>
 <article class="metric"><span>Active time</span><strong id="active-time">—</strong><small>Time with the page visible and active</small></article>
