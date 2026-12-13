@@ -15,10 +15,23 @@ export default {
     const host = url.hostname.toLowerCase();
 
     if (host === "admin.movie-stream.site") {
-      const auth = await verifyAdmin(request, env);
-      if (!auth.ok) return json({ error: auth.status === 503 ? "Admin authentication is not configured" : "Authentication required" }, auth.status);
+      const authRoutes = new Set(["/api/admin/setup", "/api/admin/login", "/api/admin/session", "/api/admin/logout", "/api/admin/passphrase"]);
+      if (authRoutes.has(url.pathname)) {
+        if (request.method === "OPTIONS") return new Response(null, { headers: adminCorsHeaders });
+        if (url.pathname === "/api/admin/session" && request.method === "GET") {
+          const session = await getAdminSession(request, env);
+          return json({ authenticated: !!session }, session ? 200 : 401);
+        }
+        if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+        if (url.pathname === "/api/admin/setup") return setupAdmin(request, env);
+        if (url.pathname === "/api/admin/login") return loginAdmin(request, env);
+        if (url.pathname === "/api/admin/logout") return logoutAdmin(request, env);
+        if (url.pathname === "/api/admin/passphrase") return rotatePassphrase(request, env);
+      }
       if (url.pathname === "/api/analytics/dashboard") {
         if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+        const session = await getAdminSession(request, env);
+        if (!session) return json({ error: "Authentication required" }, 401);
         return dashboard(env, url);
       }
       if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
@@ -30,6 +43,7 @@ export default {
       headers.set("X-Content-Type-Options", "nosniff");
       headers.set("Referrer-Policy", "no-referrer");
       headers.set("X-Frame-Options", "DENY");
+      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     }
 
@@ -90,44 +104,152 @@ export default {
   }
 };
 
-async function verifyAdmin(request, env) {
-  const team = String(env.ACCESS_TEAM_DOMAIN || "").replace(/\/+$/, "");
-  const audience = String(env.ACCESS_AUD || "");
-  const allowedEmails = String(env.ADMIN_EMAILS || "").split(",").map(v => v.trim().toLowerCase()).filter(Boolean);
-  if (!team.startsWith("https://") || !audience || !allowedEmails.length) return { ok: false, status: 503 };
-  const token = request.headers.get("Cf-Access-Jwt-Assertion");
-  if (!token) return { ok: false, status: 401 };
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return { ok: false, status: 401 };
-    const decode = value => JSON.parse(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((value.length + 3) % 4)));
-    const header = decode(parts[0]);
-    const claims = decode(parts[1]);
-    if (header.alg !== "RS256" || !header.kid || claims.iss !== team) return { ok: false, status: 401 };
-    const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (!aud.includes(audience) || !claims.exp || claims.exp <= Date.now() / 1000) return { ok: false, status: 401 };
-    if (claims.nbf && claims.nbf > Date.now() / 1000 + 30) return { ok: false, status: 401 };
-    const email = String(claims.email || "").toLowerCase();
-    if (!email || !allowedEmails.includes(email)) return { ok: false, status: 401 };
-    let keys = accessKeysCache.keys;
-    if (!keys || accessKeysCache.expires < Date.now()) {
-      const response = await fetch(team + "/cdn-cgi/access/certs", { headers: { Accept: "application/json" } });
-      if (!response.ok) return { ok: false, status: 503 };
-      const body = await response.json();
-      keys = body.keys || [];
-      accessKeysCache = { keys, expires: Date.now() + 10 * 60 * 1000 };
-    }
-    const jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA");
-    if (!jwk) return { ok: false, status: 401 };
-    const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
-    const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/") + "===".slice((parts[2].length + 3) % 4)), c => c.charCodeAt(0));
-    const signed = new TextEncoder().encode(parts[0] + "." + parts[1]);
-    const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, signed);
-    return { ok: valid, status: valid ? 200 : 401 };
-  } catch (_) {
-    return { ok: false, status: 401 };
-  }
+
+const adminCorsHeaders = { "Access-Control-Allow-Origin": "https://admin.movie-stream.site", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", "Vary": "Origin" };
+const ADMIN_COOKIE = "__Host-ms_admin";
+const SESSION_SECONDS = 30 * 24 * 60 * 60;
+const HASH_ITERATIONS = 600000;
+
+function adminDb(env) { return env.MS_ADMIN_DB || null; }
+function b64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
+function randomToken(bytes = 32) {
+  const data = new Uint8Array(bytes);
+  crypto.getRandomValues(data);
+  return b64url(data);
+}
+function hex(bytes) { return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join(""); }
+async function sha256(value) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)))); }
+async function passwordHash(value, salt) {
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(value), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Uint8Array.from(atob(salt.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((salt.length + 3) % 4)), c => c.charCodeAt(0)), iterations: HASH_ITERATIONS }, material, 256);
+  return hex(new Uint8Array(bits));
+}
+async function newSalt() { return randomToken(16); }
+function safeEqual(a, b) {
+  const left = new TextEncoder().encode(String(a));
+  const right = new TextEncoder().encode(String(b));
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left[i] ^ right[i];
+  return diff === 0;
+}
+function readCookie(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+  for (const part of cookie.split(";")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    if (part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return "";
+}
+function sessionCookie(token, maxAge = SESSION_SECONDS) {
+  return ADMIN_COOKIE + "=" + token + "; Path=/; Max-Age=" + maxAge + "; Secure; HttpOnly; SameSite=Strict";
+}
+function clearSessionCookie() { return ADMIN_COOKIE + "=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict"; }
+function adminJson(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...headers } });
+}
+async function getAdminSession(request, env) {
+  const db = adminDb(env), token = readCookie(request, ADMIN_COOKIE);
+  if (!db || !token || token.length > 100) return null;
+  try {
+    const tokenHash = await sha256(token);
+    const now = Math.floor(Date.now() / 1000);
+    const row = await db.prepare("SELECT token_hash, expires_at FROM admin_sessions WHERE token_hash = ? AND expires_at > ?").bind(tokenHash, now).first();
+    if (!row) return null;
+    await db.prepare("UPDATE admin_sessions SET last_seen_at = ? WHERE token_hash = ?").bind(now, tokenHash).run();
+    return { tokenHash, expiresAt: row.expires_at };
+  } catch (_) { return null; }
+}
+async function setupAdmin(request, env) {
+  const db = adminDb(env);
+  if (!db || !env.ADMIN_SETUP_TOKEN) return adminJson({ error: "Admin setup is not configured." }, 503);
+  let body;
+  try { body = await request.json(); } catch (_) { return adminJson({ error: "Invalid request." }, 400); }
+  const supplied = String(body.setupToken || "");
+  if (!safeEqual(supplied, env.ADMIN_SETUP_TOKEN)) return adminJson({ error: "Setup is unavailable or the setup token is incorrect." }, 403);
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12 || password.length > 128) return adminJson({ error: "Use a valid email and a password between 12 and 128 characters." }, 400);
+  try {
+    const existing = await db.prepare("SELECT id FROM admin_credentials WHERE id = 1").first();
+    if (existing) return adminJson({ error: "Initial setup has already been completed." }, 409);
+    const passwordSalt = await newSalt();
+    const phrase = randomToken(24);
+    const phraseSalt = await newSalt();
+    const [passwordDigest, phraseDigest] = await Promise.all([passwordHash(password, passwordSalt), passwordHash(phrase, phraseSalt)]);
+    const token = randomToken();
+    const tokenHash = await sha256(token);
+    const now = Math.floor(Date.now() / 1000);
+    await db.prepare("INSERT INTO admin_credentials (id, email, password_salt, password_hash, phrase_salt, phrase_hash, created_at, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(email, passwordSalt, passwordDigest, phraseSalt, phraseDigest, now, now).run();
+    await db.prepare("INSERT INTO admin_sessions (token_hash, created_at, expires_at, last_seen_at) VALUES (?, ?, ?, ?)")
+      .bind(tokenHash, now, now + SESSION_SECONDS, now).run();
+    return adminJson({ authenticated: true, initialPassphrase: phrase, message: "Save this one-time passphrase now. It will not be shown again." }, 200, { "Set-Cookie": sessionCookie(token) });
+  } catch (_) { return adminJson({ error: "Setup could not be completed. Check the database schema and try again." }, 503); }
+}
+async function rateLimitLogin(db, email) {
+  const bucket = await sha256(email);
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare("INSERT INTO admin_rate_limits (bucket, attempts, window_started_at, blocked_until) VALUES (?, 1, ?, 0) ON CONFLICT(bucket) DO UPDATE SET attempts = CASE WHEN window_started_at < ? THEN 1 ELSE attempts + 1 END, window_started_at = CASE WHEN window_started_at < ? THEN excluded.window_started_at ELSE window_started_at END, blocked_until = CASE WHEN window_started_at < ? THEN 0 WHEN attempts + 1 >= 8 THEN ? ELSE blocked_until END")
+    .bind(bucket, now, now - 900, now - 900, now - 900, now + 900).run();
+  const row = await db.prepare("SELECT attempts, blocked_until FROM admin_rate_limits WHERE bucket = ?").bind(bucket).first();
+  return !!(row && (row.blocked_until > now || row.attempts > 8));
+}
+async function loginAdmin(request, env) {
+  const db = adminDb(env);
+  if (!db) return adminJson({ error: "Admin database is not configured." }, 503);
+  let body;
+  try { body = await request.json(); } catch (_) { return adminJson({ error: "Invalid request." }, 400); }
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
+  const phrase = String(body.passphrase || "");
+  if (email.length > 254 || password.length > 128 || phrase.length > 128) return adminJson({ error: "Invalid credentials." }, 401);
+  try {
+    if (await rateLimitLogin(db, email)) return adminJson({ error: "Login temporarily unavailable. Try again later." }, 429);
+    const row = await db.prepare("SELECT email, password_salt, password_hash, phrase_salt, phrase_hash FROM admin_credentials WHERE id = 1").first();
+    if (!row || row.email !== email || !row.phrase_hash) return adminJson({ error: "Email, password or one-time passphrase is incorrect." }, 401);
+    const [passwordDigest, phraseDigest] = await Promise.all([passwordHash(password, row.password_salt), passwordHash(phrase, row.phrase_salt)]);
+    if (!safeEqual(passwordDigest, row.password_hash) || !safeEqual(phraseDigest, row.phrase_hash)) return adminJson({ error: "Email, password or one-time passphrase is incorrect." }, 401);
+    const token = randomToken();
+    const tokenHash = await sha256(token);
+    const nonce = randomToken(16);
+    const now = Math.floor(Date.now() / 1000);
+    const results = await db.batch([
+      db.prepare("UPDATE admin_credentials SET phrase_salt = NULL, phrase_hash = NULL, last_phrase_nonce = ?, updated_at = ? WHERE id = 1 AND phrase_hash = ?").bind(nonce, now, row.phrase_hash),
+      db.prepare("INSERT INTO admin_sessions (token_hash, created_at, expires_at, last_seen_at) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM admin_credentials WHERE id = 1 AND last_phrase_nonce = ?)").bind(tokenHash, now, now + SESSION_SECONDS, now, nonce),
+      db.prepare("DELETE FROM admin_rate_limits WHERE bucket = ?").bind(await sha256(email))
+    ]);
+    if (!results[0]?.meta?.changes || !results[1]?.meta?.changes) return adminJson({ error: "That passphrase has already been used. Generate a new one from an active session." }, 401);
+    return adminJson({ authenticated: true, expiresIn: SESSION_SECONDS }, 200, { "Set-Cookie": sessionCookie(token) });
+  } catch (_) { return adminJson({ error: "Login service is temporarily unavailable." }, 503); }
+}
+async function logoutAdmin(request, env) {
+  const db = adminDb(env);
+  const token = readCookie(request, ADMIN_COOKIE);
+  if (db && token) {
+    try { await db.prepare("DELETE FROM admin_sessions WHERE token_hash = ?").bind(await sha256(token)).run(); } catch (_) {}
+  }
+  return adminJson({ authenticated: false }, 200, { "Set-Cookie": clearSessionCookie() });
+}
+async function rotatePassphrase(request, env) {
+  const db = adminDb(env);
+  const session = await getAdminSession(request, env);
+  if (!db || !session) return adminJson({ error: "Authentication required." }, 401);
+  const phrase = randomToken(24);
+  const salt = await newSalt();
+  const digest = await passwordHash(phrase, salt);
+  try {
+    await db.prepare("UPDATE admin_credentials SET phrase_salt = ?, phrase_hash = ?, updated_at = ? WHERE id = 1")
+      .bind(salt, digest, Math.floor(Date.now() / 1000)).run();
+    return adminJson({ passphrase: phrase, message: "This passphrase is displayed once. Save it somewhere secure." });
+  } catch (_) { return adminJson({ error: "Could not generate a new passphrase." }, 503); }
+}
+
 
 async function recordAnalyticsEvent(request, env, host) {
   const origin = request.headers.get("Origin");
