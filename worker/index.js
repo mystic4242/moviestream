@@ -23,7 +23,7 @@ export default {
       }
       if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
       if (!env.ASSETS) return json({ error: "Static assets unavailable" }, 404);
-      const assetPath = url.pathname === "/" ? "/admin/index.html" : "/admin" + url.pathname;
+      const assetPath = url.pathname === "/" ? "/admin/index.html" : (url.pathname.startsWith("/admin/") ? url.pathname : "/admin" + url.pathname);
       const response = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
       const headers = new Headers(response.headers);
       headers.set("Cache-Control", "private, no-store");
@@ -173,7 +173,7 @@ async function dashboard(env, url) {
     const results = await Promise.all([
       run("SELECT sum(_sample_interval) AS visits" + base + "AND blob1 = 'view'"),
       run("SELECT sum(double1 * _sample_interval) AS seconds" + base + "AND blob1 = 'time'"),
-      run("SELECT blob2 AS country, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY country ORDER BY visits DESC LIMIT 10"),
+      run("SELECT blob2 AS country, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY country ORDER BY visits DESC"),
       run("SELECT blob3 AS browser, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY browser ORDER BY visits DESC LIMIT 8"),
       run("SELECT blob4 AS device, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY device ORDER BY visits DESC LIMIT 8"),
       run("SELECT blob5 AS site, sum(_sample_interval) AS visits" + base + "AND blob1 = 'view' GROUP BY site ORDER BY visits DESC LIMIT 4"),
