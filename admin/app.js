@@ -13,6 +13,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;",
 function rankList(target, rows, key, total) {
   const root = $(target);
   if (!rows || !rows.length) { root.innerHTML = '<div class="empty">No data in this period yet.</div>'; return; }
+  rows = rows.slice(0, 10);
   const max = Math.max(1, ...rows.map(row => Number(row.visits) || 0));
   root.innerHTML = rows.map(row => {
     const value = Number(row.visits) || 0, width = Math.max(2, value / max * 100);
