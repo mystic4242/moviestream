@@ -66,7 +66,7 @@ test("worker allows movie and TV recommendation routes", async () => {
 });
 test("analytics event stores daily aggregates in D1 without persisting IP headers", async () => {
   let captured;
-  const db = { prepare(sql) { return { bind(...params) { captured = { sql, params }; return { run: async () => ({ success: true }) }; } }; } };
+  const db = { prepare: sql => ({ bind: (...params) => ({ run: async () => { captured = { sql, params }; return { success: true }; } }) }) };
   const request = new Request("https://movie-stream.site/api/analytics/event", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Origin": "https://movie-stream.site", "CF-IPCountry": "NG", "CF-Connecting-IP": "203.0.113.10" },
@@ -80,12 +80,11 @@ test("analytics event stores daily aggregates in D1 without persisting IP header
 });
 
 test("analytics event rejects unknown origins", async () => {
-  const db = { prepare() { return { bind() { return { run: async () => ({ success: true }) }; }; } }; };
   const response = await worker.fetch(new Request("https://movie-stream.site/api/analytics/event", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Origin": "https://attacker.example" },
     body: JSON.stringify({ event: "view" })
-  }), { MS_ADMIN_DB: db });
+  }), {});
   assert.equal(response.status, 403);
 });
 
