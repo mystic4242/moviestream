@@ -64,33 +64,28 @@ test("worker allows movie and TV recommendation routes", async () => {
     assert.match(urls[1],/tv\/1399\/recommendations$/);
   } finally { globalThis.fetch = originalFetch; }
 });
-test("analytics event records anonymous dimensions without persisting IP headers", async () => {
-  let point;
+test("analytics event stores daily aggregates in D1 without persisting IP headers", async () => {
+  let captured;
+  const db = { prepare(sql) { return { bind(...params) { captured = { sql, params }; return { run: async () => ({ success: true }) }; } }; } };
   const request = new Request("https://movie-stream.site/api/analytics/event", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Origin": "https://movie-stream.site",
-      "CF-IPCountry": "NG",
-      "CF-Connecting-IP": "203.0.113.10"
-    },
+    headers: { "Content-Type": "application/json", "Origin": "https://movie-stream.site", "CF-IPCountry": "NG", "CF-Connecting-IP": "203.0.113.10" },
     body: JSON.stringify({ event: "view", browser: "Brave", device: "Android", page: "/home" })
   });
-  const response = await worker.fetch(request, {
-    MS_ANALYTICS: { writeDataPoint: value => { point = value; } }
-  });
+  const response = await worker.fetch(request, { MS_ADMIN_DB: db });
   assert.equal(response.status, 204);
-  assert.deepEqual(point.blobs, ["view", "NG", "Brave", "Android", "movies", "/home"]);
-  assert.deepEqual(point.doubles, [1]);
-  assert.equal(JSON.stringify(point).includes("203.0.113.10"), false);
+  assert.match(captured.sql, /INSERT INTO analytics_daily/);
+  assert.deepEqual(captured.params.slice(1, 7), ["view", "NG", "Brave", "Android", "movies", "/home"]);
+  assert.equal(JSON.stringify(captured).includes("203.0.113.10"), false);
 });
 
 test("analytics event rejects unknown origins", async () => {
+  const db = { prepare() { return { bind() { return { run: async () => ({ success: true }) }; }; } }; };
   const response = await worker.fetch(new Request("https://movie-stream.site/api/analytics/event", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Origin": "https://attacker.example" },
     body: JSON.stringify({ event: "view" })
-  }), { MS_ANALYTICS: { writeDataPoint() {} } });
+  }), { MS_ADMIN_DB: db });
   assert.equal(response.status, 403);
 });
 
