@@ -64,3 +64,40 @@ test("worker allows movie and TV recommendation routes", async () => {
     assert.match(urls[1],/tv\/1399\/recommendations$/);
   } finally { globalThis.fetch = originalFetch; }
 });
+test("analytics event records anonymous dimensions without persisting IP headers", async () => {
+  let point;
+  const request = new Request("https://movie-stream.site/api/analytics/event", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Origin": "https://movie-stream.site",
+      "CF-IPCountry": "NG",
+      "CF-Connecting-IP": "203.0.113.10"
+    },
+    body: JSON.stringify({ event: "view", browser: "Brave", device: "Android", page: "/home" })
+  });
+  const response = await worker.fetch(request, {
+    MS_ANALYTICS: { writeDataPoint: value => { point = value; } }
+  });
+  assert.equal(response.status, 204);
+  assert.deepEqual(point.blobs, ["view", "NG", "Brave", "Android", "movies", "/home"]);
+  assert.deepEqual(point.doubles, [1]);
+  assert.equal(JSON.stringify(point).includes("203.0.113.10"), false);
+});
+
+test("analytics event rejects unknown origins", async () => {
+  const response = await worker.fetch(new Request("https://movie-stream.site/api/analytics/event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Origin": "https://attacker.example" },
+    body: JSON.stringify({ event: "view" })
+  }), { MS_ANALYTICS: { writeDataPoint() {} } });
+  assert.equal(response.status, 403);
+});
+
+test("admin dashboard is not served without configured Cloudflare Access authentication", async () => {
+  const response = await worker.fetch(new Request("https://admin.movie-stream.site/"), {
+    ASSETS: { fetch: async () => new Response("must not be served") }
+  });
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /authentication is not configured/i);
+});
