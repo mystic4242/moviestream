@@ -11,8 +11,8 @@ const device = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iPod/i.test(ua) ? 
 let activeView = "home";
 let detailOpen = false;
 const currentPage = () => "/" + (detailOpen ? "details" : activeView);
-function send(event, seconds) {
-  const payload = { event, browser, device, page: currentPage() };
+function send(event, seconds, page) {
+  const payload = { event, browser, device, page: page || currentPage() };
   if (event === "time") payload.seconds = seconds;
   try {
     const body = JSON.stringify(payload);
@@ -30,7 +30,7 @@ let lastActivity = Date.now();
 let lastSent = Date.now();
 function flush() {
   const seconds = Math.min(60, Math.floor(activeSeconds));
-  if (seconds > 0) send("time", seconds);
+  if (seconds > 0) send("time", seconds, lastPage || currentPage());
   activeSeconds = 0;
   lastSent = Date.now();
 }
