@@ -15,7 +15,7 @@ The admin dashboard uses three separate login fields:
 2. Password, stored as a PBKDF2-HMAC-SHA-256 hash with a unique random salt.
 3. One-time passphrase, stored separately as its own PBKDF2 hash and salt.
 
-A successful login atomically consumes the one-time passphrase and creates a random 30-day session. The session token is stored only as a SHA-256 hash in D1 and sent in a `Secure; HttpOnly; SameSite=Strict; Path=/` cookie. A used passphrase cannot be reused. While signed in, use **Generate next passphrase** and save the displayed value before the session expires or you sign out. The new passphrase is displayed only once.
+A successful login atomically consumes the submitted one-time passphrase, creates a random 30-day session and issues a fresh one-time passphrase for your next login. The new passphrase is displayed once immediately after login. The session token is stored only as a SHA-256 hash in D1 and sent in a `Secure; HttpOnly; SameSite=Strict; Path=/` cookie. A used passphrase cannot be reused. While signed in, **Generate next passphrase** can replace the pending passphrase if you need a new one. Save the displayed value before the session expires or you sign out.
 
 Login attempts are rate-limited by a keyed hash of the email address. No client IP is stored for this feature. The admin API rejects cross-origin POST requests. Public registration is not available.
 
