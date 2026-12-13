@@ -1,15 +1,33 @@
 /*!
- * MovieStream adblock notice
- * Multi-signal detection with a dismissible notice only.
- * No page lock, scroll lock, playback restriction, or tamper guard.
+ * MovieStream browser and ad-block notice
+ * First-party, non-invasive checks. No blocking or browser-setting changes.
  */
 (() => {
   "use strict";
 
   const NOTICE_ID = "ms-adblock-notice";
-  const BAIT_URL = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js";
-  const TIMEOUT_MS = 3000;
+  const AD_SCRIPT_HOST = "abscloud.org";
+  const CHECK_TIMEOUT_MS = 5000;
   let dismissed = false;
+  let adScriptFailed = false;
+  let adScriptLoaded = false;
+
+  // Observe the real ad script request before the page's footer scripts execute.
+  document.addEventListener("error", event => {
+    const target = event.target;
+    if (target && target.tagName === "SCRIPT" &&
+        typeof target.src === "string" && target.src.includes(AD_SCRIPT_HOST)) {
+      adScriptFailed = true;
+    }
+  }, true);
+
+  document.addEventListener("load", event => {
+    const target = event.target;
+    if (target && target.tagName === "SCRIPT" &&
+        typeof target.src === "string" && target.src.includes(AD_SCRIPT_HOST)) {
+      adScriptLoaded = true;
+    }
+  }, true);
 
   const style = document.createElement("style");
   style.textContent = `
@@ -24,11 +42,14 @@
   `;
   (document.head || document.documentElement).appendChild(style);
 
-  function timed(promise, fallback) {
-    return Promise.race([
-      promise,
-      new Promise(resolve => window.setTimeout(() => resolve(fallback), TIMEOUT_MS))
-    ]).catch(() => fallback);
+  async function detectBrave() {
+    try {
+      if (navigator.brave && typeof navigator.brave.isBrave === "function") {
+        return Boolean(await navigator.brave.isBrave());
+      }
+    } catch (_) {}
+    // User-agent fallback only; some Brave versions intentionally omit the token.
+    return /Brave/i.test(navigator.userAgent || "");
   }
 
   function checkBaitElement() {
@@ -42,64 +63,48 @@
 
       requestAnimationFrame(() => {
         const css = getComputedStyle(bait);
-        const hidden = !bait.isConnected || bait.offsetHeight === 0 ||
+        const blocked = !bait.isConnected || bait.offsetHeight === 0 ||
           bait.offsetWidth === 0 || css.display === "none" ||
           css.visibility === "hidden";
         bait.remove();
-        resolve(hidden);
+        resolve(blocked);
       });
     });
   }
 
-  function checkBaitRequest() {
-    if (!window.fetch) return Promise.resolve(false);
-    return timed(fetch(BAIT_URL, {
-      method: "HEAD",
-      mode: "no-cors",
-      cache: "no-store"
-    }).then(() => false).catch(() => true), false);
-  }
-
-  // Preloads the known ad script URL to test whether the request is blocked.
-  // It does not execute the downloaded script.
-  function checkBaitPreload() {
+  function waitForAdScriptResult() {
     return new Promise(resolve => {
-      const link = document.createElement("link");
-      link.rel = "preload";
-      link.as = "script";
-      link.href = BAIT_URL + "?ms_check=" + Date.now();
-      link.crossOrigin = "anonymous";
-      let settled = false;
-
-      const finish = blocked => {
-        if (settled) return;
-        settled = true;
-        link.remove();
-        resolve(blocked);
+      const started = Date.now();
+      const poll = () => {
+        if (adScriptFailed) return resolve("failed");
+        if (adScriptLoaded) return resolve("loaded");
+        if (Date.now() - started >= CHECK_TIMEOUT_MS) return resolve("unknown");
+        window.setTimeout(poll, 150);
       };
-
-      link.onload = () => finish(false);
-      link.onerror = () => finish(true);
-      (document.head || document.documentElement).appendChild(link);
-      window.setTimeout(() => finish(false), TIMEOUT_MS);
+      poll();
     });
   }
 
-  function showNotice() {
+  function showNotice(browser, isBlocked) {
     if (dismissed || document.getElementById(NOTICE_ID) || !document.body) return;
 
     const notice = document.createElement("aside");
     notice.id = NOTICE_ID;
     notice.setAttribute("role", "status");
-
     const copy = document.createElement("div");
     copy.className = "ms-notice-copy";
 
     const title = document.createElement("strong");
     title.textContent = "Support MovieStream";
-
     const message = document.createElement("span");
-    message.textContent = "Ads help keep MovieStream free. If you use an ad blocker, consider allowing ads on this site.";
+
+    if (browser === "Brave") {
+      message.textContent = "Brave Shields may block ads. If you'd like to support MovieStream, consider allowing ads for this site.";
+    } else if (isBlocked) {
+      message.textContent = "It looks like an ad blocker may be blocking our ads. Consider allowing ads on this site to support MovieStream.";
+    } else {
+      message.textContent = "Ads help keep MovieStream free. Thanks for supporting the site.";
+    }
 
     const close = document.createElement("button");
     close.type = "button";
@@ -116,24 +121,41 @@
     document.body.appendChild(notice);
   }
 
-  async function detect() {
-    const results = await Promise.all([
+  async function init() {
+    const browser = await detectBrave().then(isBrave => isBrave ? "Brave" :
+      (/Edg\//.test(navigator.userAgent) ? "Edge" :
+       (/Firefox\//.test(navigator.userAgent) ? "Firefox" :
+        (/Safari\//.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) ? "Safari" : "Other"))));
+
+    const [baitBlocked, scriptResult] = await Promise.all([
       checkBaitElement(),
-      checkBaitRequest(),
-      checkBaitPreload()
+      waitForAdScriptResult()
     ]);
-    return results.filter(Boolean).length >= 2;
+
+    // The hidden bait and a failed first-party-configured ad script are the
+    // strongest signals. A timeout is treated as unknown, not as ad blocking.
+    const isBlocked = Boolean(baitBlocked || scriptResult === "failed");
+    const signals = [];
+    if (baitBlocked) signals.push("bait-element");
+    if (scriptResult === "failed") signals.push("ad-script-error");
+
+    // Expose a page-local diagnostic flag only; no fingerprint or remote logging.
+    window.__MOVIESTREAM_ADBLOCK__ = {
+      browser,
+      detected: isBlocked,
+      signals
+    };
+    document.documentElement.dataset.msAdblock = isBlocked ? "detected" : "not-detected";
+    document.documentElement.dataset.msBrowser = browser.toLowerCase();
+
+    // Brave gets a gentle reminder even when its Shields do not block this page.
+    if (browser === "Brave" || isBlocked) showNotice(browser, isBlocked);
   }
 
-  function init() {
-    detect().then(isBlocked => {
-      if (isBlocked) showNotice();
-    });
+  function start() {
+    if (document.body) init();
+    else document.addEventListener("DOMContentLoaded", init, { once: true });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init, { once: true });
-  } else {
-    init();
-  }
+  start();
 })();
