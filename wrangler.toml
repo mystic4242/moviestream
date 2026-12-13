@@ -3,18 +3,6 @@ keep_vars = true
 main = "worker/index.js"
 compatibility_date = "2026-12-01"
 
-[[analytics_engine_datasets]]
-binding = "MS_ANALYTICS"
-dataset = "moviestream_visitors"
-
-[analytics]
-binding = "ANALYTICS_SQL"
-
-[[d1_databases]]
-binding = "MS_ADMIN_DB"
-database_name = "moviestream-admin"
-database_id = "492f13ce-87ff-477b-b2c5-b38f90d1473c"
-
 [assets]
 directory = "."
 binding = "ASSETS"
