@@ -22,7 +22,7 @@ export default {
       const langMatch=url.pathname.match(/^\/(en|es)(?=\/|$)(.*)$/);
       const localizedPath=langMatch?(langMatch[2]||"/"):url.pathname;
       if(langMatch && url.hostname==="anime.movie-stream.site"){
-        const assetPath=localizedPath==="/"||localizedPath==="/index.html"?"/anime/index.html":localizedPath;
+        const assetPath=localizedPath==="/"||localizedPath==="/index.html"?"/anime/":localizedPath;
         const response=await env.ASSETS.fetch(new Request(new URL(assetPath,request.url),request));
         const headers=new Headers(response.headers);headers.set("Cache-Control","no-store");headers.set("X-MovieStream-Language",langMatch[1]);
         return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
@@ -33,7 +33,7 @@ export default {
         return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
       }
       if (url.hostname === "anime.movie-stream.site") {
-        const assetPath = url.pathname === "/" || url.pathname === "/index.html" ? "/anime/index.html" : url.pathname === "/sitemap.xml" ? "/anime/sitemap.xml" : url.pathname === "/robots.txt" ? "/anime/robots.txt" : url.pathname === "/favicon.svg" ? "/anime/favicon.svg" : url.pathname;
+        const assetPath = url.pathname === "/" || url.pathname === "/index.html" ? "/anime/" : url.pathname === "/sitemap.xml" ? "/anime/sitemap.xml" : url.pathname === "/robots.txt" ? "/anime/robots.txt" : url.pathname === "/favicon.svg" ? "/anime/favicon.svg" : url.pathname;
         const assetResponse = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
         const headers = new Headers(assetResponse.headers);
         headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
