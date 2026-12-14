@@ -470,3 +470,27 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
 /* Reuse one of the four existing banner slots below the active video player. */
 #player-container #streaming-ad-slot{width:100%;max-width:100%;margin:14px auto 4px;min-height:50px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 #player-container #streaming-ad-slot iframe{max-width:100%;}
+
+
+/* Cast section in movie and TV detail views */
+.detail-cast{margin:22px 0 24px;min-width:0}
+.detail-subheading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.detail-subheading h3{margin:0;color:var(--text);font:750 17px/1.2 Manrope,Inter,system-ui,sans-serif;letter-spacing:-.25px}
+.detail-subheading>span{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.cast-row{display:grid;grid-auto-flow:column;grid-auto-columns:108px;gap:12px;overflow-x:auto;overflow-y:hidden;padding:1px 1px 10px;scrollbar-width:thin;scrollbar-color:rgba(197,218,205,.28) transparent;overscroll-behavior-x:contain}
+.cast-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.cast-photo{width:100%;aspect-ratio:2/3;overflow:hidden;background:#171d21;border:1px solid var(--line);border-radius:4px}
+.cast-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.cast-photo.no-photo{display:flex;align-items:center;justify-content:center}
+.cast-photo-placeholder{position:relative;display:block;width:100%;height:100%;background:#171d21}
+.cast-photo-placeholder:before{content:"";position:absolute;top:25%;left:50%;width:27%;aspect-ratio:1;border-radius:50%;background:#46534c;transform:translateX(-50%)}
+.cast-photo-placeholder:after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:39%;border-radius:48% 48% 0 0;background:#46534c}
+.cast-card strong{width:100%;margin-top:4px;color:var(--text);font-size:11px;line-height:1.35;font-weight:750;overflow-wrap:anywhere}
+.cast-card>span{width:100%;color:var(--muted);font-size:10px;line-height:1.35;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .detail-cast{margin:19px 0 21px}
+  .detail-subheading h3{font-size:15px}
+  .cast-row{grid-auto-columns:94px;gap:10px;margin-right:-13px;padding-right:13px}
+  .cast-card strong{font-size:10px}
+  .cast-card>span{font-size:9px}
+}
