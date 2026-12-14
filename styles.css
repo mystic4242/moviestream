@@ -481,7 +481,7 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
 .cast-card{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .cast-photo{width:100%;aspect-ratio:2/3;overflow:hidden;background:#171d21;border:1px solid var(--line);border-radius:4px}
 .cast-photo img{display:block;width:100%;height:100%;object-fit:cover}
-.cast-photo.no-photo{display:flex;align-items:center;justify-content:center}
+.cast-photo.no-photo{position:relative;display:flex;align-items:center;justify-content:center}.cast-photo.no-photo:before{content:"";position:absolute;top:25%;left:50%;width:27%;aspect-ratio:1;border-radius:50%;background:#46534c;transform:translateX(-50%)}.cast-photo.no-photo:after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:39%;border-radius:48% 48% 0 0;background:#46534c}
 .cast-photo-placeholder{position:relative;display:block;width:100%;height:100%;background:#171d21}
 .cast-photo-placeholder:before{content:"";position:absolute;top:25%;left:50%;width:27%;aspect-ratio:1;border-radius:50%;background:#46534c;transform:translateX(-50%)}
 .cast-photo-placeholder:after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:39%;border-radius:48% 48% 0 0;background:#46534c}
