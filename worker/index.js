@@ -22,9 +22,9 @@ function isSensitiveProbePath(pathname) {
   const segments = path.split("/").filter(Boolean);
   if (segments.some(part => [".git", ".svn", ".hg", ".aws", ".ssh", ".vscode", ".idea", ".ds_store"].includes(part) || part.startsWith(".env"))) return true;
   if (/(^|\/)(?:wp-admin|wp-includes|wp-content|wp-json|wordpress|phpmyadmin|cgi-bin)(?:\/|$)/i.test(path)) return true;
-  if (/(^|\/)(?:wp-login\.php|xmlrpc\.php|wlwmanifest\.xml|phpinfo\.php|server-status|\.htaccess|\.htpasswd)$/i.test(path)) return true;
+  if (/(^|\/)(?:wp-login\.php|wp-config\.php|xmlrpc\.php|wlwmanifest\.xml|phpinfo\.php|server-status|\.htaccess|\.htpasswd|config\.php|configuration\.php|database\.(?:yml|yaml|json)|docker-compose\.ya?ml)$/i.test(path)) return true;
   const file = segments[segments.length - 1] || "";
-  if (/^(?:id_rsa|id_ed25519|authorized_keys|known_hosts|credentials|secrets?)(?:\..*)?$/.test(file)) return true;
+  if (/^(?:id_rsa|id_ed25519|authorized_keys|known_hosts|credentials|secrets?|backup|dump|database|config|configuration)(?:[._-].*)?$/.test(file)) return true;
   if (/\.(?:sql|sqlite|sqlite3|db|dump|bak|backup|old|orig|swp|swo|pem|key|p12|pfx|map)$/i.test(file)) return true;
   return false;
 }
