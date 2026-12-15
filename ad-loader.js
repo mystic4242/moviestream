@@ -12,7 +12,13 @@
     if (slot.dataset.loaded === "true") return loadNext();
     loading = true;
     slot.dataset.loaded = "true";
-    window.atOptions = { key, format: "iframe", height: 50, width: 320, params: {} };
+    const viewport = window.innerWidth;
+    const dimensions = viewport >= 1200
+      ? { width: 970, height: 90 }
+      : viewport >= 768
+        ? { width: 728, height: 90 }
+        : { width: 320, height: 50 };
+    window.atOptions = { key, format: "iframe", ...dimensions, params: {} };
     const script = document.createElement("script");
     script.dataset.cfasync = "false";
     script.async = false;
