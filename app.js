@@ -93,20 +93,53 @@ function showDetail(item){
   const cast=Array.isArray(item.credits?.cast)?item.credits.cast.slice(0,12):[];
   const castMarkup=cast.map(person=>{
     const photo=img(person.profile_path,"w185");
-    return `<article class="cast-card">
-      <div class="cast-photo">${photo?`<img loading="lazy" src="${photo}" alt="${safeText(person.name||"Cast member")}" onerror="this.style.display='none';this.parentElement.classList.add('no-photo')">`:'<span class="cast-photo-placeholder" aria-hidden="true"></span>'}</div>
+    return `<button class="cast-card" type="button" data-person="${Number(person.id)}" aria-label="View ${safeText(person.name||"cast member")} profile">
+      <span class="cast-photo">${photo?`<img loading="lazy" src="${photo}" alt="" onerror="this.style.display='none';this.parentElement.classList.add('no-photo')">`:'<span class="cast-photo-placeholder" aria-hidden="true"></span>'}</span>
       <strong>${safeText(person.name||"Unknown cast member")}</strong>
       <span>${safeText(person.character||"")}</span>
-    </article>`;
+    </button>`;
   }).join("");
   const castSection=cast.length?`<section class="detail-cast" aria-label="Cast">
-    <div class="detail-subheading"><h3>Cast</h3><span>${cast.length} featured</span></div>
+    <div class="detail-subheading"><h3>Cast</h3><span>Tap a person to explore</span></div>
     <div class="cast-row">${castMarkup}</div>
+    <section id="person-profile" class="person-profile" hidden aria-live="polite"></section>
   </section>`:"";
-  content.innerHTML=`<div class="detail-backdrop" style="${backdrop?`background-image:url('${backdrop}')`:""}"><div class="detail-head"><span class="eyebrow">${type==="tv"?"SERIES":"MOVIE"} DETAILS</span><h2>${safeText(titleOf(item))}</h2><div class="detail-meta"><span class="rating">★ ${Number(item.vote_average||0).toFixed(1)}</span><span>${year(item.release_date||item.first_air_date)}</span><span>${type==="tv"?`${item.number_of_seasons||1} seasons`:(item.runtime?`${item.runtime} min`:"Feature film")}</span></div></div></div><div class="detail-body"><p class="detail-overview">${safeText(item.overview||"No synopsis is available for this title.")}</p>${castSection}<div class="detail-actions"><button class="primary-button" id="start-play">▶ &nbsp; ${type==="tv"?"Watch Episode":"Watch Now"}</button><button class="secondary-button" id="detail-save">${saved?"✓ Saved":"＋ Add to List"}</button></div>${type==="tv"?`<div class="episode-picker"><select id="season-select" aria-label="Season">${Array.from({length:Math.min(item.number_of_seasons||1,40)},(_,i)=>`<option value="${i+1}">Season ${i+1}</option>`).join("")}</select><select id="episode-select" aria-label="Episode"><option value="1">Episode 1</option></select></div>`:""}<div id="player-container"></div><section id="player-recommendations" class="player-recommendations" hidden><div class="section-heading"><h3><i></i>Recommended for you</h3><span class="recommendation-note">More stories to explore</span></div><div class="poster-row" id="player-recommendation-row"></div></section><p class="detail-overview detail-genres">${safeText((item.genres||[]).map(g=>g.name).join(" · "))}</p></div>`;
+  const videos=Array.isArray(item.videos?.results)?item.videos.results:[];
+  const trailer=videos.filter(v=>v.site==="YouTube"&&v.key&&/^[A-Za-z0-9_-]{6,}$/.test(v.key)&&["Trailer","Teaser"].includes(v.type)).sort((x,y)=>(Number(y.official)-Number(x.official))||(["Trailer","Teaser"].indexOf(x.type)-["Trailer","Teaser"].indexOf(y.type)))[0];
+  const trailerSection=trailer?`<section class="detail-trailer" aria-label="Official trailer">
+    <div class="detail-subheading"><h3>Trailer</h3><span>${safeText(trailer.type)}${trailer.official?" · Official":""}</span></div>
+    <button class="trailer-preview" id="play-trailer" type="button" data-trailer-key="${trailer.key}" aria-label="Play trailer for ${safeText(titleOf(item))}">
+      <span class="trailer-play-icon" aria-hidden="true">▶</span><span>Watch trailer</span>
+    </button>
+  </section>`:"";
+  content.innerHTML=`<div class="detail-backdrop" style="${backdrop?`background-image:url('${backdrop}')`:""}"><div class="detail-head"><span class="eyebrow">${type==="tv"?"SERIES":"MOVIE"} DETAILS</span><h2>${safeText(titleOf(item))}</h2><div class="detail-meta"><span class="rating">★ ${Number(item.vote_average||0).toFixed(1)}</span><span>${year(item.release_date||item.first_air_date)}</span><span>${type==="tv"?`${item.number_of_seasons||1} seasons`:(item.runtime?`${item.runtime} min`:"Feature film")}</span></div></div></div><div class="detail-body"><p class="detail-overview">${safeText(item.overview||"No synopsis is available for this title.")}</p>${trailerSection}${castSection}<div class="detail-actions"><button class="primary-button" id="start-play">▶ &nbsp; ${type==="tv"?"Watch Episode":"Watch Now"}</button><button class="secondary-button" id="detail-save">${saved?"✓ Saved":"＋ Add to List"}</button></div>${type==="tv"?`<div class="episode-picker"><select id="season-select" aria-label="Season">${Array.from({length:Math.min(item.number_of_seasons||1,40)},(_,i)=>`<option value="${i+1}">Season ${i+1}</option>`).join("")}</select><select id="episode-select" aria-label="Episode"><option value="1">Episode 1</option></select></div>`:""}<div id="player-container"></div><section id="player-recommendations" class="player-recommendations" hidden><div class="section-heading"><h3><i></i>Recommended for you</h3><span class="recommendation-note">More stories to explore</span></div><div class="poster-row" id="player-recommendation-row"></div></section><p class="detail-overview detail-genres">${safeText((item.genres||[]).map(g=>g.name).join(" · "))}</p></div>`;
   $("#modal-backdrop").hidden=false;syncHomeBottomAd();$("#detail-save").addEventListener("click",()=>{toggleSave(id,type);$("#detail-save").textContent=getWatchlist().some(x=>x.id===id&&x.type===type)?"✓ Saved":"＋ Add to List";});
+  content.querySelectorAll("[data-person]").forEach(button=>button.addEventListener("click",()=>loadPersonProfile(Number(button.dataset.person))));
+  $("#play-trailer")?.addEventListener("click",event=>{
+    const key=event.currentTarget.dataset.trailerKey;
+    if(!/^[A-Za-z0-9_-]{6,}$/.test(key||""))return;
+    event.currentTarget.outerHTML=`<div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0" title="${safeText(titleOf(item))} trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+  });
   $("#start-play").addEventListener("click",()=>play(item,Number($("#season-select")?.value||1),Number($("#episode-select")?.value||1)));
   if(type==="tv"){ $("#season-select").addEventListener("change",e=>loadEpisodes(id,Number(e.target.value))); loadEpisodes(id,1); }
+}
+
+
+async function loadPersonProfile(personId){
+  const panel=$("#person-profile");if(!panel||!Number.isFinite(personId)||personId<=0)return;
+  panel.hidden=false;panel.innerHTML='<p class="profile-loading">Loading profile…</p>';
+  try{
+    const person=await api(`/person/${personId}?append_to_response=combined_credits`);
+    const photo=img(person.profile_path,"w185");
+    const credits=(person.combined_credits?.cast||[]).filter(x=>x.poster_path&&x.id).sort((x,y)=>(Number(y.popularity)||0)-(Number(x.popularity)||0)).slice(0,8);
+    panel.innerHTML=`<div class="person-profile-head">${photo?`<img src="${photo}" alt="" loading="lazy">`:""}<div><h4>${safeText(person.name||"Cast member")}</h4><span>${safeText(person.known_for_department||"")}</span></div></div>
+      ${person.biography?`<p class="person-biography">${safeText(person.biography.length>620?person.biography.slice(0,620).trim()+"…":person.biography)}</p>`:"<p class='person-biography'>No biography is available.</p>"}
+      <div class="person-filmography-heading">Known for</div><div class="person-filmography">${credits.map(credit=>{
+        const media=credit.media_type==="tv"?"tv":"movie";
+        return `<button type="button" class="person-credit" data-credit-id="${Number(credit.id)}" data-credit-type="${media}">${img(credit.poster_path,"w185")?`<img loading="lazy" src="${img(credit.poster_path,"w185")}" alt="">`:""}<span>${safeText(credit.title||credit.name||"Untitled")}</span></button>`;
+      }).join("")||"<p>No filmography available.</p>"}</div>`;
+    panel.querySelectorAll("[data-credit-id]").forEach(button=>button.addEventListener("click",()=>openDetail(Number(button.dataset.creditId),button.dataset.creditType)));
+  }catch(error){panel.innerHTML='<p class="profile-loading">Could not load this profile. Try again.</p>';}
 }
 
 async function loadEpisodes(id,season){const select=$("#episode-select");if(!select)return;select.innerHTML="<option>Loading episodes…</option>";try{const data=await api(`/tv/${id}/season/${season}`);select.innerHTML=(data.episodes||[]).map(ep=>`<option value="${ep.episode_number}">Episode ${ep.episode_number}: ${safeText(ep.name||"")}</option>`).join("")||"<option value=\"1\">Episode 1</option>";}catch{select.innerHTML="<option value=\"1\">Episode 1</option>";}}
