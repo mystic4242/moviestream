@@ -8,10 +8,54 @@ const ALLOWED = [
 ];
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
 
+function isSensitiveProbePath(pathname) {
+  let decoded = String(pathname || "");
+  try {
+    for (let i = 0; i < 2; i++) {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) break;
+      decoded = next;
+    }
+  } catch (_) { return true; }
+  if (/[\\\u0000-\u001f\u007f]/.test(decoded)) return true;
+  const path = decoded.replace(/\\/g, "/").toLowerCase();
+  const segments = path.split("/").filter(Boolean);
+  if (segments.some(part => [".git", ".svn", ".hg", ".aws", ".ssh", ".vscode", ".idea", ".ds_store"].includes(part) || part.startsWith(".env"))) return true;
+  if (/(^|\/)(?:wp-admin|wp-includes|wp-content|wp-json|wordpress|phpmyadmin|cgi-bin)(?:\/|$)/i.test(path)) return true;
+  if (/(^|\/)(?:wp-login\.php|xmlrpc\.php|wlwmanifest\.xml|phpinfo\.php|server-status|\.htaccess|\.htpasswd)$/i.test(path)) return true;
+  const file = segments[segments.length - 1] || "";
+  if (/^(?:id_rsa|id_ed25519|authorized_keys|known_hosts|credentials|secrets?)(?:\..*)?$/.test(file)) return true;
+  if (/\.(?:sql|sqlite|sqlite3|db|dump|bak|backup|old|orig|swp|swo|pem|key|p12|pfx|map)$/i.test(file)) return true;
+  return false;
+}
+
+function securityHeaders(headers, admin = false) {
+  headers.set("X-Content-Type-Options", "nosniff");
+  headers.set("Referrer-Policy", admin ? "no-referrer" : "strict-origin-when-cross-origin");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  headers.set("X-Frame-Options", admin ? "DENY" : "SAMEORIGIN");
+  headers.set("Cross-Origin-Opener-Policy", "same-origin");
+  return headers;
+}
+
+function secureAssetResponse(response, admin = false) {
+  const headers = securityHeaders(new Headers(response.headers), admin);
+  if (admin) headers.set("Cache-Control", "private, no-store");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+function blockedResponse() {
+  const headers = securityHeaders(new Headers({ "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }));
+  return new Response("Not found", { status: 404, headers });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const host = url.hostname.toLowerCase();
+
+    if (isSensitiveProbePath(url.pathname)) return blockedResponse();
 
     if (host === "admin.movie-stream.site") {
       const authRoutes = new Set(["/api/admin/setup", "/api/admin/login", "/api/admin/session", "/api/admin/logout", "/api/admin/passphrase"]);
@@ -38,14 +82,13 @@ export default {
       if (!env.ASSETS) return json({ error: "Static assets unavailable" }, 404);
       const assetPath = url.pathname === "/" ? "/admin/index.html" : (url.pathname.startsWith("/admin/") ? url.pathname : "/admin" + url.pathname);
       const response = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
-      const headers = new Headers(response.headers);
-      headers.set("Cache-Control", "private, no-store");
-      headers.set("X-Content-Type-Options", "nosniff");
-      headers.set("Referrer-Policy", "no-referrer");
-      headers.set("X-Frame-Options", "DENY");
+      const secured = secureAssetResponse(response, true);
+      const headers = new Headers(secured.headers);
       headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      return new Response(secured.body, { status: secured.status, statusText: secured.statusText, headers });
     }
+
+    if (host !== "admin.movie-stream.site" && (url.pathname === "/admin" || url.pathname.startsWith("/admin/"))) return blockedResponse();
 
     if (url.pathname === "/api/analytics/event") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -61,7 +104,7 @@ export default {
       if (langMatch && host === "anime.movie-stream.site") {
         const assetPath = localizedPath === "/" || localizedPath === "/index.html" ? "/anime/" : localizedPath;
         const response = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
-        const headers = new Headers(response.headers); headers.set("Cache-Control", "no-store"); headers.set("X-MovieStream-Language", langMatch[1]);
+        const headers = securityHeaders(new Headers(response.headers)); headers.set("Cache-Control", "no-store"); headers.set("X-MovieStream-Language", langMatch[1]);
         return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
       }
       if (langMatch) {
@@ -72,13 +115,13 @@ export default {
       if (host === "anime.movie-stream.site") {
         const assetPath = url.pathname === "/" || url.pathname === "/index.html" ? "/anime/" : url.pathname === "/sitemap.xml" ? "/anime/sitemap.xml" : url.pathname === "/robots.txt" ? "/anime/robots.txt" : url.pathname === "/favicon.svg" ? "/anime/favicon.svg" : url.pathname;
         const assetResponse = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
-        const headers = new Headers(assetResponse.headers);
+        const headers = securityHeaders(new Headers(assetResponse.headers));
         headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
         headers.set("CDN-Cache-Control", "no-store");
         headers.set("X-MovieStream-Site", "anime");
         return new Response(assetResponse.body, { status: assetResponse.status, statusText: assetResponse.statusText, headers });
       }
-      return env.ASSETS.fetch(request);
+      return secureAssetResponse(await env.ASSETS.fetch(request));
     }
     if (!env.TMDB_READ_ACCESS_TOKEN) return json({ error: "Catalogue service is not configured" }, 503);
     const path = url.pathname.slice("/api/tmdb".length);
