@@ -173,19 +173,10 @@ function syncHomeBottomAd(){
   if(!slot)return;
   const visible=state.currentView==="home"&&$("#modal-backdrop").hidden;
   slot.hidden=!visible;
-  if(!visible||slot.dataset.loaded==="true")return;
-  slot.dataset.loaded="true";
-  window.atOptions={
-    key:"ae8fae1abf4790cf9f13d5987a680698",
-    format:"iframe",
-    height:50,
-    width:320,
-    params:{}
-  };
-  const script=document.createElement("script");
-  script.dataset.cfasync="false";
-  script.src="https://bauval.org/22/ae8fae1abf4790cf9f13d5987a680698";
-  slot.appendChild(script);
+  if(!visible||slot.dataset.loaded==="true"||slot.dataset.loading==="true")return;
+  const load=()=>window.loadMovieStreamBottomBanner?.(slot);
+  if(typeof window.loadMovieStreamBottomBanner==="function")load();
+  else document.addEventListener("moviestream-ad-loader-ready",load,{once:true});
 }
 function setSections(view){syncHomeBottomAd();$("#provider-controls").hidden=view!=="provider";["#hero","#continue-section","#trending-section","#providers-section","#top10-section","#fresh-section","#tv-section","#genre-tiles-section","#rated-section","#kdrama-section","#animated-section","#crime-section","#anime-section","#results-section","#watchlist-section","#history-section"].forEach(s=>$(s).hidden=true);if(view==="home"){["#hero","#trending-section","#providers-section","#top10-section","#fresh-section","#tv-section","#genre-tiles-section","#rated-section","#kdrama-section","#animated-section","#crime-section","#anime-section"].forEach(s=>$(s).hidden=false);if(getHistory().length)$("#continue-section").hidden=false;}else if(view==="provider"){$("#providers-section").hidden=false;$("#results-section").hidden=false;}else if(view==="watchlist")$("#watchlist-section").hidden=false;else if(view==="history")$("#history-section").hidden=false;else $("#results-section").hidden=false;}
 async function discover(view,page=1){state.currentView=view;state.page=page;state.query="";state.activeGenre=null;setSections(view);$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;$("#results-title").textContent=({tv:"Popular TV Shows",movies:"Popular Movies",trending:"Trending This Week",toprated:"Top Rated",popular:"Popular Movies",genres:"Browse by Genre"})[view]||"Explore titles";$("#results-kicker").textContent="DISCOVER";try{let endpoint=view==="tv"?"/tv/popular":view==="toprated"?"/movie/top_rated":view==="trending"?"/trending/all/week":view==="genres"?"/movie/popular":"/movie/popular";const data=await api(`${endpoint}?page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];if(view==="toprated"||view==="trending")state.filter="all";applyFilter();$("#load-more").hidden=!(data.page<data.total_pages);if(view==="genres")await loadGenres();}catch(error){$("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`;}updateNav(view);if(page===1)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});}
