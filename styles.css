@@ -435,18 +435,37 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
 
 .language-control{display:inline-flex;align-items:center}.language-control select{max-width:178px;padding:9px 30px 9px 12px;color:#f6f1e7;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:999px;font:inherit;font-size:12px;backdrop-filter:blur(18px)}.language-control option{color:#171715;background:#f6f1e7}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}@media(max-width:760px){.top-actions .language-control select{max-width:130px;padding:8px 22px 8px 9px;font-size:11px}.top-caption{display:none}}
 
-/* Four responsive banner placements; banner creative remains 320x50. */
+/* Responsive banner inventory: desktop 970x90, tablet 728x90, mobile 320x50. */
 .ad-placement{
-  width:min(100% - 32px,980px);
-  min-height:50px;
-  margin:18px auto 24px;
+  --ad-width:970px;
+  --ad-height:90px;
+  width:min(calc(100% - 40px),var(--ad-width));
+  min-height:var(--ad-height);
+  margin:20px auto 26px;
   display:flex;
   justify-content:center;
   align-items:center;
   overflow:hidden;
 }
-.ad-placement iframe{display:block;max-width:100%;border:0}
-@media(max-width:600px){.ad-placement{width:calc(100% - 24px);margin:14px auto 20px;min-height:50px}}
+.ad-placement iframe{
+  display:block;
+  width:var(--ad-width);
+  height:var(--ad-height);
+  max-width:100%;
+  border:0;
+}
+@media(min-width:601px) and (max-width:1199px){
+  .ad-placement{--ad-width:728px;--ad-height:90px}
+}
+@media(max-width:600px){
+  .ad-placement{
+    --ad-width:320px;
+    --ad-height:50px;
+    width:calc(100% - 24px);
+    min-height:50px;
+    margin:14px auto 20px;
+  }
+}
 
 /* Homepage-only bottom banner */
 .home-bottom-ad{
