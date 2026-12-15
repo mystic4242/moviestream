@@ -21,6 +21,10 @@ function isSensitiveProbePath(pathname) {
   const path = decoded.replace(/\\/g, "/").toLowerCase();
   const segments = path.split("/").filter(Boolean);
   if (segments.some(part => part === "." || part === "..")) return true;
+  if (path === "/debug" || path.startsWith("/debug/")) return true;
+  if (path === "/wrangler.toml" || path === "/package.json" ||
+      path === "/worker" || path.startsWith("/worker/") ||
+      path === "/tests" || path.startsWith("/tests/")) return true;
   if (segments.some(part => [".git", ".svn", ".hg", ".aws", ".ssh", ".vscode", ".idea", ".ds_store"].includes(part) || part.startsWith(".env"))) return true;
   if (/(^|\/)(?:wp-admin|wp-includes|wp-content|wp-json|wordpress|phpmyadmin|cgi-bin)(?:\/|$)/i.test(path)) return true;
   if (/(^|\/)(?:wp-login\.php|wp-config\.php|xmlrpc\.php|wlwmanifest\.xml|phpinfo\.php|server-status|\.htaccess|\.htpasswd|config\.php|configuration\.php|database\.(?:yml|yaml|json)|docker-compose\.ya?ml)$/i.test(path)) return true;
@@ -98,6 +102,10 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: securityHeaders(new Headers(corsHeaders)) });
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
 
+    if (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/tmdb/")) {
+      return json({ error: "Not found" }, 404);
+    }
+
     if (!url.pathname.startsWith("/api/tmdb/")) {
       if (!env.ASSETS) return json({ error: "Static asset binding is unavailable" }, 404);
       const langMatch = url.pathname.match(/^\/(en|es)(?=\/|$)(.*)$/);
@@ -122,7 +130,12 @@ export default {
         headers.set("X-MovieStream-Site", "anime");
         return new Response(assetResponse.body, { status: assetResponse.status, statusText: assetResponse.statusText, headers });
       }
-      return secureAssetResponse(await env.ASSETS.fetch(request));
+      const assetResponse = await env.ASSETS.fetch(request);
+      const secured = secureAssetResponse(assetResponse);
+      const headers = new Headers(secured.headers);
+      headers.set("Content-Security-Policy-Report-Only",
+        "default-src 'self'; script-src 'self' https: 'unsafe-inline'; style-src 'self' https: 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-src https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'");
+      return new Response(secured.body, { status: secured.status, statusText: secured.statusText, headers });
     }
     if (!env.TMDB_READ_ACCESS_TOKEN) return json({ error: "Catalogue service is not configured" }, 503);
     const path = url.pathname.slice("/api/tmdb".length);
