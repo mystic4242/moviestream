@@ -3,7 +3,7 @@ const ANALYTICS_DATASET = 'events.analyticsEngine."moviestream_visitors"';
 const ALLOWED = [
   /^\/trending\/all\/week$/, /^\/discover\/(movie|tv)$/, /^\/genre\/(movie|tv)\/list$/,
   /^\/movie\/(popular|top_rated|now_playing|upcoming)$/, /^\/tv\/(popular|top_rated|on_the_air|airing_today)$/,
-  /^\/watch\/providers\/(movie|tv)$/, /^\/(movie|tv)\/\d+$, /^\/person\/\d+$//, /^\/(movie|tv)\/\d+\/recommendations$/,
+  /^\/watch\/providers\/(movie|tv)$/, /^\/(movie|tv)\/\d+$/, /^\/person\/\d+$/, /^\/(movie|tv)\/\d+\/recommendations$/,
   /^\/tv\/\d+\/season\/\d+$/, /^\/search\/(multi|movie|tv)$/
 ];
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
