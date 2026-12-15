@@ -123,3 +123,31 @@ test("admin login fails closed when the D1 binding is missing", async () => {
   }), {});
   assert.equal(response.status, 503);
 });
+
+test("worker rejects source control and configuration probe paths before asset lookup", async () => {
+  let calls = 0;
+  const env = { ASSETS: { fetch: async () => { calls++; return new Response("asset"); } } };
+  for (const path of ["/.git/config", "/.svn/entries", "/.env", "/%2egit/config", "/sito/wp-includes/wlwmanifest.xml"]) {
+    const response = await worker.fetch(new Request("https://movie-stream.site" + path), env);
+    assert.equal(response.status, 404, path);
+  }
+  assert.equal(calls, 0);
+});
+
+test("worker keeps admin static files off the public movie hostname", async () => {
+  let calls = 0;
+  const response = await worker.fetch(new Request("https://movie-stream.site/admin/"), {
+    ASSETS: { fetch: async () => { calls++; return new Response("admin"); } }
+  });
+  assert.equal(response.status, 404);
+  assert.equal(calls, 0);
+});
+
+test("worker adds baseline security headers to public assets", async () => {
+  const response = await worker.fetch(new Request("https://movie-stream.site/lib.js"), {
+    ASSETS: { fetch: async () => new Response("library") }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.match(response.headers.get("strict-transport-security") || "", /max-age=31536000/);
+});
