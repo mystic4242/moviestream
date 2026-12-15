@@ -1,47 +1,94 @@
 (function () {
   "use strict";
-  const key = "40d0e53f9c4d865f67317bf6234d0802";
-  const queue = Array.from(document.querySelectorAll("[data-ad-banner]"))
-    .filter(slot => slot.id !== "streaming-ad-slot");
+
+  const standardKey = "40d0e53f9c4d865f67317bf6234d0802";
+  const bottomDesktopKey = "56842e5715d3387375c9f6bad84bf91a";
+  const bottomMobileKey = "ae8fae1abf4790cf9f13d5987a680698";
+  const queue = [];
   let loading = false;
 
-  function loadNext() {
-    if (loading) return;
-    const slot = queue.shift();
-    if (!slot) return;
-    if (slot.dataset.loaded === "true") return loadNext();
-    loading = true;
-    slot.dataset.loaded = "true";
+  function dimensionsForStandardBanner() {
     const viewport = window.innerWidth;
-    const dimensions = viewport >= 1200
+    return viewport >= 1200
       ? { width: 970, height: 90 }
       : viewport >= 768
         ? { width: 728, height: 90 }
         : { width: 320, height: 50 };
-    window.atOptions = { key, format: "iframe", ...dimensions, params: {} };
+  }
+
+  function enqueue(slot, key, dimensions) {
+    if (!slot || slot.dataset.loaded === "true" || slot.dataset.loading === "true") return;
+    slot.dataset.loading = "true";
+    queue.push({ slot, key, dimensions });
+    loadNext();
+  }
+
+  function loadNext() {
+    if (loading) return;
+    const job = queue.shift();
+    if (!job) return;
+
+    const { slot, key, dimensions } = job;
+    if (!slot.isConnected || slot.dataset.loaded === "true") {
+      delete slot.dataset.loading;
+      loadNext();
+      return;
+    }
+
+    loading = true;
+    window.atOptions = {
+      key,
+      format: "iframe",
+      height: dimensions.height,
+      width: dimensions.width,
+      params: {}
+    };
+
     const script = document.createElement("script");
     script.dataset.cfasync = "false";
     script.async = false;
     script.src = "https://bauval.org/22/" + key;
-    const finish = () => {
+
+    const finish = successful => {
+      if (successful) {
+        slot.dataset.loaded = "true";
+      } else {
+        delete slot.dataset.loading;
+      }
+      delete slot.dataset.loading;
       loading = false;
       loadNext();
     };
-    script.onload = finish;
-    script.onerror = finish;
+
+    script.onload = () => finish(true);
+    script.onerror = () => finish(false);
     slot.appendChild(script);
   }
 
   window.loadMovieStreamBanner = function (slot) {
-    if (!slot || slot.dataset.loaded === "true") return;
-    queue.push(slot);
-    loadNext();
+    enqueue(slot, standardKey, dimensionsForStandardBanner());
   };
 
+  window.loadMovieStreamBottomBanner = function (slot) {
+    const desktop = window.matchMedia("(min-width: 768px)").matches;
+    enqueue(
+      slot,
+      desktop ? bottomDesktopKey : bottomMobileKey,
+      desktop ? { width: 728, height: 90 } : { width: 320, height: 50 }
+    );
+  };
+
+  document.querySelectorAll("[data-ad-banner]")
+    .forEach(slot => {
+      if (slot.id !== "streaming-ad-slot") {
+        window.loadMovieStreamBanner(slot);
+      }
+    });
+
   document.dispatchEvent(new Event("moviestream-ad-loader-ready"));
+
   const streamingSlot = document.getElementById("streaming-ad-slot");
   if (streamingSlot && streamingSlot.parentElement?.id === "player-container") {
     window.loadMovieStreamBanner(streamingSlot);
   }
-  loadNext();
 })();
