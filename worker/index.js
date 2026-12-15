@@ -20,6 +20,7 @@ function isSensitiveProbePath(pathname) {
   if (/[\\\u0000-\u001f\u007f]/.test(decoded)) return true;
   const path = decoded.replace(/\\/g, "/").toLowerCase();
   const segments = path.split("/").filter(Boolean);
+  if (segments.some(part => part === "." || part === "..")) return true;
   if (segments.some(part => [".git", ".svn", ".hg", ".aws", ".ssh", ".vscode", ".idea", ".ds_store"].includes(part) || part.startsWith(".env"))) return true;
   if (/(^|\/)(?:wp-admin|wp-includes|wp-content|wp-json|wordpress|phpmyadmin|cgi-bin)(?:\/|$)/i.test(path)) return true;
   if (/(^|\/)(?:wp-login\.php|wp-config\.php|xmlrpc\.php|wlwmanifest\.xml|phpinfo\.php|server-status|\.htaccess|\.htpasswd|config\.php|configuration\.php|database\.(?:yml|yaml|json)|docker-compose\.ya?ml)$/i.test(path)) return true;
