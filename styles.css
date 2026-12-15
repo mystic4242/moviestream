@@ -467,12 +467,14 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
   }
 }
 
-/* Homepage-only bottom banner */
+/* Homepage bottom banner: dedicated desktop and mobile ad zones. */
 .home-bottom-ad{
+  --bottom-ad-width:728px;
+  --bottom-ad-height:90px;
   width:100%;
-  min-height:50px;
+  min-height:calc(var(--bottom-ad-height) + 24px);
   margin:34px auto 22px;
-  padding:12px 0;
+  padding:12px 16px;
   display:flex;
   justify-content:center;
   align-items:center;
@@ -480,10 +482,22 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
   border-top:1px solid var(--line);
   border-bottom:1px solid var(--line);
 }
-.home-bottom-ad iframe{display:block;max-width:100%;border:0}
+.home-bottom-ad iframe{
+  display:block;
+  width:var(--bottom-ad-width);
+  height:var(--bottom-ad-height);
+  max-width:100%;
+  border:0;
+}
 .home-bottom-ad[hidden]{display:none!important}
-@media(max-width:600px){
-  .home-bottom-ad{margin:28px auto 18px;padding:12px 0}
+@media(max-width:767px){
+  .home-bottom-ad{
+    --bottom-ad-width:320px;
+    --bottom-ad-height:50px;
+    min-height:74px;
+    margin:28px auto 18px;
+    padding:12px;
+  }
 }
 
 /* Reuse one of the four existing banner slots below the active video player. */
