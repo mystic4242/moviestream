@@ -494,3 +494,16 @@ body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-s
   .cast-card strong{font-size:10px}
   .cast-card>span{font-size:9px}
 }
+
+
+/* Cast portraits: circular profile layout */
+.cast-row{grid-auto-columns:104px}
+.cast-card{align-items:center;text-align:center}
+.cast-photo{width:88px;height:88px;aspect-ratio:1;border-radius:50%;overflow:hidden}
+.cast-photo img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.cast-photo.no-photo{border-radius:50%}
+.cast-card strong,.cast-card>span{text-align:center}
+@media(max-width:760px){
+  .cast-row{grid-auto-columns:88px;gap:10px}
+  .cast-photo{width:76px;height:76px}
+}
