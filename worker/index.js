@@ -109,7 +109,7 @@ export default {
       }
       if (langMatch) {
         const response = await env.ASSETS.fetch(new Request(new URL(localizedPath, request.url), request));
-        const headers = new Headers(response.headers); headers.set("Cache-Control", "no-store"); headers.set("X-MovieStream-Language", langMatch[1]);
+        const headers = securityHeaders(new Headers(response.headers)); headers.set("Cache-Control", "no-store"); headers.set("X-MovieStream-Language", langMatch[1]);
         return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
       }
       if (host === "anime.movie-stream.site") {
@@ -193,8 +193,9 @@ function sessionCookie(token, maxAge = SESSION_SECONDS) {
   return ADMIN_COOKIE + "=" + token + "; Path=/; Max-Age=" + maxAge + "; Secure; HttpOnly; SameSite=Strict";
 }
 function clearSessionCookie() { return ADMIN_COOKIE + "=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict"; }
-function adminJson(data, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...headers } });
+function adminJson(data, status = 200, extraHeaders = {}) {
+  const headers = securityHeaders(new Headers({ "Content-Type": "application/json", "Cache-Control": "no-store", ...extraHeaders }), true);
+  return new Response(JSON.stringify(data), { status, headers });
 }
 async function getAdminSession(request, env) {
   const db = adminDb(env), token = readCookie(request, ADMIN_COOKIE);
@@ -370,5 +371,6 @@ async function dashboard(env, url) {
 }
 
 function json(data, status = 200) {
-  return new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+  const headers = securityHeaders(new Headers({ ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }));
+  return new Response(JSON.stringify(data), { status, headers });
 }
