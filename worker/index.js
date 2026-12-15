@@ -61,7 +61,7 @@ export default {
       const authRoutes = new Set(["/api/admin/setup", "/api/admin/login", "/api/admin/session", "/api/admin/logout", "/api/admin/passphrase"]);
       if (authRoutes.has(url.pathname)) {
         if (request.method === "POST" && request.headers.get("Origin") !== "https://admin.movie-stream.site") return json({ error: "Origin not allowed" }, 403);
-        if (request.method === "OPTIONS") return new Response(null, { headers: adminCorsHeaders });
+        if (request.method === "OPTIONS") return new Response(null, { headers: securityHeaders(new Headers(adminCorsHeaders), true) });
         if (url.pathname === "/api/admin/session" && request.method === "GET") {
           const session = await getAdminSession(request, env);
           return json({ authenticated: !!session }, session ? 200 : 401);
@@ -94,7 +94,7 @@ export default {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       return recordAnalyticsEvent(request, env, host);
     }
-    if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+    if (request.method === "OPTIONS") return new Response(null, { headers: securityHeaders(new Headers(corsHeaders)) });
     if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
 
     if (!url.pathname.startsWith("/api/tmdb/")) {
@@ -140,10 +140,12 @@ export default {
       headers: { Authorization: "Bearer " + env.TMDB_READ_ACCESS_TOKEN, Accept: "application/json" }
     });
     const body = await upstream.text();
-    return new Response(body, { status: upstream.status, headers: {
-      ...corsHeaders, "Content-Type": upstream.headers.get("Content-Type") || "application/json",
-      "Cache-Control": upstream.ok ? "public, max-age=120, s-maxage=300" : "no-store", "X-Content-Type-Options": "nosniff"
-    } });
+    const responseHeaders = securityHeaders(new Headers({
+      ...corsHeaders,
+      "Content-Type": upstream.headers.get("Content-Type") || "application/json",
+      "Cache-Control": upstream.ok ? "public, max-age=120, s-maxage=300" : "no-store"
+    }));
+    return new Response(body, { status: upstream.status, headers: responseHeaders });
   }
 };
 
@@ -333,7 +335,7 @@ async function recordAnalyticsEvent(request, env, host) {
       "ON CONFLICT(day, event, country, browser, device, site, page) DO UPDATE SET " +
       "visits = visits + excluded.visits, active_seconds = active_seconds + excluded.active_seconds"
     ).bind(day, event, country, browser, device, site, page, event === "view" ? 1 : 0, seconds).run();
-    return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+    return new Response(null, { status: 204, headers: securityHeaders(new Headers({ "Cache-Control": "no-store" })) });
   } catch (_) { return json({ error: "Analytics write failed. Check the D1 analytics table." }, 503); }
 }
 
