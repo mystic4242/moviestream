@@ -51,6 +51,18 @@ test("worker allows genre catalogue and genre discovery routes", async () => {
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test("worker allows TMDB person profile and combined credits routes", async () => {
+  const originalFetch = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async url => { captured = String(url); return new Response('{"id":123,"combined_credits":{"cast":[]}}', {status:200,headers:{"Content-Type":"application/json"}}); };
+  try {
+    const response = await worker.fetch(new Request("https://moviestream.example/api/tmdb/person/123?append_to_response=combined_credits"), {TMDB_READ_ACCESS_TOKEN:"secret"});
+    assert.equal(response.status,200);
+    assert.match(captured,/person\/123/);
+    assert.match(captured,/append_to_response=combined_credits/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 test("worker allows movie and TV recommendation routes", async () => {
   const originalFetch = globalThis.fetch;
   const urls = [];
