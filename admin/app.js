@@ -43,6 +43,18 @@ function renderPages(rows) {
   if (!rows || !rows.length) { $("pages").innerHTML = '<div class="empty">No page data yet.</div>'; return; }
   $("pages").innerHTML = '<table class="data-table"><thead><tr><th>Page</th><th>Visits</th></tr></thead><tbody>' + rows.map(row => '<tr><td>' + esc(row.page || "/") + '</td><td>' + number(row.visits) + '</td></tr>').join("") + '</tbody></table>';
 }
+function renderCastReports(rows, total) {
+  $("cast-report-total").textContent = number(total) + " reports";
+  if (!rows || !rows.length) { $("cast-reports").innerHTML = '<div class="empty">No casting issues have been reported in this period.</div>'; return; }
+  const labels = {
+    "cast-option-missing": "Cast option not found",
+    "tv-not-detected": "TV / device not detected",
+    "connection-failed": "Connection failed",
+    "playback-not-visible": "Video not appearing on TV",
+    "other-cast-issue": "Other casting issue"
+  };
+  $("cast-reports").innerHTML = '<table class="data-table"><thead><tr><th>Issue</th><th>Reports</th></tr></thead><tbody>' + rows.map(row => '<tr><td>' + esc(labels[row.reason] || "Other") + '</td><td>' + number(row.reports) + '</td></tr>').join("") + '</tbody></table>';
+}
 function renderDaily(rows) {
   if (!rows || !rows.length) { $("daily").innerHTML = '<div class="empty">No activity recorded yet.</div>'; return; }
   const max = Math.max(1, ...rows.map(row => Number(row.visits) || 0));
@@ -67,6 +79,7 @@ async function load() {
     rankList("sites", data.sites, "site");
     renderPages(data.pages);
     renderDaily(data.daily);
+    renderCastReports(data.castReports, data.castReportTotal);
   } catch (error) {
     if (/authentication required/i.test(error.message)) { showLogin(); return; }
     $("error").textContent = error.message || "Analytics could not be loaded.";
