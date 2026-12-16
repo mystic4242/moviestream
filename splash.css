@@ -1,0 +1,13 @@
+/* MovieStream branded startup animation */
+.ms-intro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#07100d;opacity:1;visibility:visible;transition:opacity .32s ease,visibility .32s ease}
+.ms-intro[hidden]{display:none}
+.ms-intro.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.ms-intro-lockup{display:flex;align-items:center;gap:13px;overflow:hidden;padding:18px}
+.ms-intro-mark{width:clamp(48px,8vw,66px);height:clamp(48px,8vw,66px);display:grid;place-items:center;opacity:0;transform:scale(.72);animation:ms-mark-in .42s cubic-bezier(.2,.8,.2,1) .08s forwards}
+.ms-intro-mark svg{width:100%;height:100%;display:block}
+.ms-intro-mark path{fill:#17c875}
+.ms-intro-name{font:800 clamp(27px,6vw,42px)/1 Manrope,'DM Sans',sans-serif;letter-spacing:-1.8px;color:#f3f7f4;white-space:nowrap;opacity:0;transform:translateX(25px);animation:ms-name-in .48s cubic-bezier(.2,.8,.2,1) .28s forwards}
+.ms-intro-name span{color:#17c875}
+@keyframes ms-mark-in{to{opacity:1;transform:scale(1)}}
+@keyframes ms-name-in{to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.ms-intro-mark,.ms-intro-name{animation:none;opacity:1;transform:none}.ms-intro{transition:none}}
