@@ -616,3 +616,86 @@ body{background:var(--bg)}
 @media(max-width:760px){
   .mobile-nav button.active{color:#edf1f7}
 }
+
+
+/* Quiet snowfall with a soft snowbank along the bottom edge */
+.winter-snowfall{
+  position:fixed;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:24;
+}
+.winter-snowfall span{
+  position:absolute;
+  top:-14px;
+  left:var(--snow-x);
+  width:var(--snow-size);
+  height:var(--snow-size);
+  border-radius:50%;
+  background:rgba(245,249,255,.88);
+  box-shadow:0 0 7px rgba(225,238,255,.28);
+  opacity:0;
+  animation:winter-flake-fall var(--snow-time) linear var(--snow-delay) infinite;
+  will-change:transform,opacity;
+}
+.winter-snowfall span:nth-child(1){--snow-x:4%;--snow-size:3px;--snow-time:13s;--snow-delay:-8s}
+.winter-snowfall span:nth-child(2){--snow-x:9%;--snow-size:2px;--snow-time:17s;--snow-delay:-2s}
+.winter-snowfall span:nth-child(3){--snow-x:14%;--snow-size:4px;--snow-time:19s;--snow-delay:-12s}
+.winter-snowfall span:nth-child(4){--snow-x:19%;--snow-size:2px;--snow-time:15s;--snow-delay:-5s}
+.winter-snowfall span:nth-child(5){--snow-x:24%;--snow-size:3px;--snow-time:21s;--snow-delay:-16s}
+.winter-snowfall span:nth-child(6){--snow-x:29%;--snow-size:2px;--snow-time:16s;--snow-delay:-9s}
+.winter-snowfall span:nth-child(7){--snow-x:34%;--snow-size:4px;--snow-time:18s;--snow-delay:-3s}
+.winter-snowfall span:nth-child(8){--snow-x:39%;--snow-size:2px;--snow-time:14s;--snow-delay:-11s}
+.winter-snowfall span:nth-child(9){--snow-x:44%;--snow-size:3px;--snow-time:20s;--snow-delay:-6s}
+.winter-snowfall span:nth-child(10){--snow-x:49%;--snow-size:2px;--snow-time:16s;--snow-delay:-14s}
+.winter-snowfall span:nth-child(11){--snow-x:54%;--snow-size:4px;--snow-time:22s;--snow-delay:-4s}
+.winter-snowfall span:nth-child(12){--snow-x:59%;--snow-size:2px;--snow-time:15s;--snow-delay:-10s}
+.winter-snowfall span:nth-child(13){--snow-x:64%;--snow-size:3px;--snow-time:18s;--snow-delay:-1s}
+.winter-snowfall span:nth-child(14){--snow-x:69%;--snow-size:2px;--snow-time:21s;--snow-delay:-13s}
+.winter-snowfall span:nth-child(15){--snow-x:74%;--snow-size:4px;--snow-time:17s;--snow-delay:-7s}
+.winter-snowfall span:nth-child(16){--snow-x:79%;--snow-size:2px;--snow-time:14s;--snow-delay:-15s}
+.winter-snowfall span:nth-child(17){--snow-x:84%;--snow-size:3px;--snow-time:19s;--snow-delay:-5s}
+.winter-snowfall span:nth-child(18){--snow-x:89%;--snow-size:2px;--snow-time:16s;--snow-delay:-12s}
+.winter-snowfall span:nth-child(19){--snow-x:94%;--snow-size:4px;--snow-time:20s;--snow-delay:-9s}
+.winter-snowfall span:nth-child(20){--snow-x:98%;--snow-size:2px;--snow-time:15s;--snow-delay:-3s}
+.winter-snowfall span:nth-child(21){--snow-x:7%;--snow-size:2px;--snow-time:23s;--snow-delay:-18s}
+.winter-snowfall span:nth-child(22){--snow-x:37%;--snow-size:3px;--snow-time:22s;--snow-delay:-17s}
+.winter-snowfall span:nth-child(23){--snow-x:67%;--snow-size:2px;--snow-time:24s;--snow-delay:-20s}
+.winter-snowfall span:nth-child(24){--snow-x:91%;--snow-size:3px;--snow-time:22s;--snow-delay:-19s}
+@keyframes winter-flake-fall{
+  0%{transform:translate3d(0,-4vh,0);opacity:0}
+  8%{opacity:.8}
+  88%{opacity:.8}
+  100%{transform:translate3d(24px,108vh,0);opacity:0}
+}
+.winter-snowbank{
+  position:fixed;
+  left:-2%;
+  right:-2%;
+  bottom:-1px;
+  height:34px;
+  z-index:25;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(244,248,255,.92),#dce5f0 72%,#cbd6e4);
+  clip-path:polygon(0 52%,4% 37%,8% 45%,12% 24%,17% 39%,22% 18%,27% 35%,32% 13%,37% 31%,42% 17%,47% 35%,52% 14%,57% 32%,62% 18%,67% 36%,72% 13%,77% 33%,82% 18%,87% 38%,92% 19%,96% 40%,100% 28%,100% 100%,0 100%);
+  filter:drop-shadow(0 -3px 8px rgba(220,235,255,.12));
+}
+.winter-snowbank:before,.winter-snowbank:after{
+  content:"";
+  position:absolute;
+  bottom:10px;
+  width:44%;
+  height:23px;
+  border-radius:50% 50% 0 0;
+  background:linear-gradient(180deg,#f8fbff,#e4ebf4);
+}
+.winter-snowbank:before{left:-5%;transform:rotate(-2deg)}
+.winter-snowbank:after{right:-5%;height:27px;bottom:7px;transform:rotate(2deg)}
+@media(prefers-reduced-motion:reduce){
+  .winter-snowfall{display:none}
+}
+@media(max-width:760px){
+  .winter-snowbank{height:25px}
+  .winter-snowbank:before,.winter-snowbank:after{height:17px;bottom:7px}
+}
