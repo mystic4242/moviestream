@@ -28,3 +28,19 @@
 #ms-ai-send:disabled{opacity:.55;cursor:wait}
 @media(max-width:760px){#ms-ai-toggle{right:14px;bottom:84px;height:44px;padding:0 13px}#ms-ai-panel{right:10px;bottom:137px;width:calc(100vw - 20px);height:min(560px,calc(100dvh - 160px))}}
 @media(prefers-reduced-motion:reduce){#ms-ai-panel *{scroll-behavior:auto}}
+
+/* Keep the AI launcher visible above the mobile navigation and decorative layers. */
+#ms-ai-toggle{
+  position:fixed!important;
+  right:18px!important;
+  bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
+  z-index:9999!important;
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
+#ms-ai-panel{z-index:10000!important}
+@media(min-width:761px){
+  #ms-ai-toggle{bottom:22px!important;right:22px!important}
+}
