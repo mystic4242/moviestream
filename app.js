@@ -203,50 +203,13 @@ async function loadPersonProfile(personId){
 async function loadEpisodes(id,season){const select=$("#episode-select");if(!select)return;select.innerHTML="<option>Loading episodes…</option>";refreshGlassSelect(select);try{const data=await api(`/tv/${id}/season/${season}`);select.innerHTML=(data.episodes||[]).map(ep=>`<option value="${ep.episode_number}">Episode ${ep.episode_number}: ${safeText(ep.name||"")}</option>`).join("")||"<option value=\"1\">Episode 1</option>";}catch{select.innerHTML="<option value=\"1\">Episode 1</option>";}refreshGlassSelect(select);}
 function play(item,season=1,episode=1){
   const type=typeOf(item),id=Number(item.id),src=type==="tv"?tvEmbedUrl(id,season,episode):movieEmbedUrl(id),container=$("#player-container");
-  container.innerHTML=`<section class="watch-player" aria-label="Video player"><div class="player-toolbar"><div><span class="player-live-dot"></span><strong>NOW PLAYING</strong><span class="player-current-title">${safeText(titleOf(item))}${type==="tv"?` · S${season} E${episode}`:""}</span></div><button class="landscape-button mirror-button" id="player-mirror" type="button" aria-label="Show screen mirroring instructions"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 9a5 5 0 0 1 5 5M8 6a8 8 0 0 1 8 8"/></svg><span>Mirror</span></button><button class="landscape-button report-cast-button" id="player-report-toggle" type="button" aria-expanded="false" aria-controls="player-cast-report">Report cast issue</button><button class="landscape-button" id="player-landscape" type="button" aria-label="Open player in landscape fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3h8M8 21h8"/></svg><span>Landscape</span></button></div><div class="player-wrap" id="player-stage"><iframe src="${src}" title="${safeText(titleOf(item))} player" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="player-footnote">Playback controls are provided by the video source.</div><form id="player-cast-report" class="player-cast-report" hidden>
-<label for="cast-report-reason">What went wrong?</label>
-<select id="cast-report-reason" required>
-<option value="">Choose an issue</option>
-<option value="cast-option-missing">I cannot find Cast / Screen Cast</option>
-<option value="tv-not-detected">My TV or device is not detected</option>
-<option value="connection-failed">Screen mirroring fails to connect</option>
-<option value="playback-not-visible">The video does not appear on the TV</option>
-<option value="other-cast-issue">Another casting issue</option>
-</select>
-<div class="cast-report-actions"><button class="landscape-button" type="submit">Send report</button><button class="cast-report-cancel" id="player-report-cancel" type="button">Cancel</button></div>
-<p class="cast-report-status" id="cast-report-status" role="status" aria-live="polite"></p>
-</form></section>`;
+  container.innerHTML=`<section class="watch-player" aria-label="Video player"><div class="player-toolbar"><div><span class="player-live-dot"></span><strong>NOW PLAYING</strong><span class="player-current-title">${safeText(titleOf(item))}${type==="tv"?` · S${season} E${episode}`:""}</span></div><button class="landscape-button" id="player-landscape" type="button" aria-label="Open player in landscape fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3h8M8 21h8"/></svg><span>Landscape</span></button></div><div class="player-wrap" id="player-stage"><iframe src="${src}" title="${safeText(titleOf(item))} player" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="eager" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="player-footnote">Playback controls are provided by the video source.</div></section>`;
   const streamAd=$("#streaming-ad-slot");if(streamAd){$("#player-container").appendChild(streamAd);const loadStreamAd=()=>window.loadMovieStreamBanner?.(streamAd);if(typeof window.loadMovieStreamBanner==="function")loadStreamAd();else document.addEventListener("moviestream-ad-loader-ready",loadStreamAd,{once:true});}
   $("#player-landscape").addEventListener("click",openLandscape);
-  $("#player-report-toggle").addEventListener("click",()=>{
-    const form=$("#player-cast-report"),opening=form.hidden;
-    form.hidden=!opening;$("#player-report-toggle").setAttribute("aria-expanded",String(opening));
-  });
-  $("#player-report-cancel").addEventListener("click",()=>{$("#player-cast-report").hidden=true;$("#player-report-toggle").setAttribute("aria-expanded","false");});
-  $("#player-cast-report").addEventListener("submit",submitCastReport);
-  $("#player-mirror").addEventListener("click",openMirrorGuide);
   const progress=getHistory().filter(x=>!(x.id===id&&x.type===type));progress.unshift({id,type});localStorage.setItem("ms-progress",JSON.stringify(progress.slice(0,12)));$("#continue-section").hidden=false;
   loadRecommendations(type,id);
 }
 
-async function submitCastReport(event){
-  event.preventDefault();
-  const form=$("#player-cast-report"),button=form.querySelector('button[type="submit"]'),status=$("#cast-report-status");
-  const reason=$("#cast-report-reason").value;
-  if(!reason)return;
-  button.disabled=true;status.textContent="Sending…";
-  try{
-    const response=await fetch("/api/analytics/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({event:"cast_report",reason})});
-    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Report could not be sent.");}
-    status.textContent="Report received. Thanks for helping us improve casting.";
-    form.querySelector("select").disabled=true;button.textContent="Sent";
-  }catch(error){status.textContent=error.message||"Could not send the report. Try again later.";button.disabled=false;}
-}
-async function openMirrorGuide(){
-  const stage=$("#player-stage");
-  try{if(stage&&!document.fullscreenElement&&stage.requestFullscreen)await stage.requestFullscreen();}catch{}
-  toast("Swipe down twice and tap Cast / Screen Cast, then choose your TV. Both devices should use the same Wi-Fi.");
-}
 async function openLandscape(){
   const stage=$("#player-stage"),button=$("#player-landscape");if(!stage)return;
   try{
