@@ -810,3 +810,12 @@ body{background:var(--bg)}
     font-size:15px;
   }
 }
+
+.player-cast-report{margin-top:12px;padding:12px;border:1px solid rgba(74,213,143,.2);border-radius:9px;background:rgba(8,20,13,.72);display:grid;gap:8px}
+.player-cast-report[hidden]{display:none}
+.player-cast-report label{font-size:11px;color:#c9d8ce;font-weight:700}
+.player-cast-report select{width:100%;max-width:440px;padding:9px 10px;border:1px solid rgba(116,170,132,.3);border-radius:7px;background:#0c1a12;color:#e6f2e9;font:inherit;font-size:12px}
+.cast-report-actions{display:flex;align-items:center;gap:10px}
+.cast-report-cancel{border:0;background:transparent;color:#9caf9f;padding:8px;font:inherit;font-size:11px}
+.cast-report-status{margin:0;color:#8ce7b6;font-size:11px;min-height:14px}
+.report-cast-button{font-size:9px;padding:8px 9px}
