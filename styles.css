@@ -782,3 +782,28 @@ body{background:var(--bg)}
   .language-control .ms-glass-select{min-width:110px;max-width:130px}
   .language-control .ms-glass-trigger{min-height:38px;padding:0 10px;font-size:11px}
 }
+
+
+/* Compact home genre tiles */
+.home-genre-tile{
+  min-height:72px;
+  height:76px;
+  padding:0 18px;
+  display:flex;
+  align-items:center;
+  border-radius:17px;
+  font-size:16px;
+  line-height:1.2;
+}
+.home-genre-tile span{display:none}
+.home-genre-tile:hover{border-color:rgba(200,240,74,.2)}
+@media(max-width:760px){
+  .home-genre-tiles{gap:9px}
+  .home-genre-tile{
+    min-height:68px;
+    height:70px;
+    padding:0 15px;
+    border-radius:16px;
+    font-size:15px;
+  }
+}
