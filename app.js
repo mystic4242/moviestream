@@ -223,5 +223,23 @@ $("#filter-bar").addEventListener("click",e=>{const b=e.target.closest("[data-fi
 $("#provider-kind").addEventListener("change",e=>showProvider(state.providerId,state.providerName,e.target.value,state.providerSort));
 $("#provider-sort").addEventListener("change",e=>showProvider(state.providerId,state.providerName,state.providerKind,e.target.value));
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search-input").focus();}if(e.key==="Escape")closeModal();if((e.key==="Enter"||e.key===" ")&&e.target.matches(".poster-card[data-open]")){e.preventDefault();openDetail(Number(e.target.dataset.open),e.target.dataset.type);}});
-loadHome();
 
+// WhatsApp channel invitation — shown once unless the visitor dismisses it.
+const whatsappInvite=$("#whatsapp-invite");
+if(whatsappInvite){
+  const dismissWhatsAppInvite=()=>{
+    whatsappInvite.hidden=true;
+    try{localStorage.setItem("ms-wa-invite-dismissed","1")}catch{}
+  };
+  whatsappInvite.querySelectorAll("[data-wa-close]").forEach(button=>button.addEventListener("click",dismissWhatsAppInvite));
+  $("#whatsapp-invite-join")?.addEventListener("click",dismissWhatsAppInvite);
+  let inviteDismissed=false;
+  try{inviteDismissed=localStorage.getItem("ms-wa-invite-dismissed")==="1"}catch{}
+  if(!inviteDismissed){
+    window.setTimeout(()=>{
+      if(state.currentView==="home"&&$("#modal-backdrop")?.hidden)whatsappInvite.hidden=false;
+    },9000);
+  }
+}
+
+loadHome();
