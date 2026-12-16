@@ -78,10 +78,6 @@ export default {
         if (url.pathname === "/api/admin/passphrase") return rotatePassphrase(request, env);
       }
       if (url.pathname === "/api/analytics/dashboard") {
-        if (url.pathname === "/api/ai/chat") {
-      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
-      return handleAiChat(request, env, host);
-    }
         if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
         const session = await getAdminSession(request, env);
         if (!session) return json({ error: "Authentication required" }, 401);
@@ -99,6 +95,10 @@ export default {
 
     if (host !== "admin.movie-stream.site" && (url.pathname === "/admin" || url.pathname.startsWith("/admin/"))) return blockedResponse();
 
+    if (url.pathname === "/api/ai/chat") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      return handleAiChat(request, env, host);
+    }
     if (url.pathname === "/api/analytics/event") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       return recordAnalyticsEvent(request, env, host);
