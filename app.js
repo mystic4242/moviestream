@@ -82,8 +82,21 @@ async function loadHome(){
     renderList("#kdrama-row",(kdrama.results||[]).filter(x=>x.poster_path).slice(0,16));
     renderList("#animated-row",(animated.results||[]).filter(x=>x.poster_path).slice(0,16));
     renderList("#crime-row",(crime.results||[]).filter(x=>x.poster_path).slice(0,16));
-    loadProviders();renderHomeGenres();renderContinue();
+    loadProviders();renderHomeGenres();renderContinue();loadWinterCollection();
   }catch(error){showError(error);}
+}
+async function loadWinterCollection(){
+  const row=$("#winter-row");
+  if(!row)return;
+  try{
+    const data=await api("/search/multi?query=winter");
+    const items=(data.results||[])
+      .filter(item=>item.poster_path&&["movie","tv"].includes(typeOf(item)))
+      .slice(0,18);
+    renderList("#winter-row",items,"No winter-themed titles were found right now.");
+  }catch{
+    row.innerHTML='<div class="empty-state">Winter picks are temporarily unavailable.</div>';
+  }
 }
 function showError(error){$("#hero").classList.remove("skeleton-hero");$("#hero").innerHTML=`<div class="hero-copy"><span class="eyebrow">MOVIESTREAM</span><h1>Your next story is waiting.</h1><p class="hero-description">${safeText(error.message)}</p><button class="secondary-button" id="retry-home">↻ Retry</button></div>`;["#trending-row","#top10-row","#fresh-row","#tv-row","#rated-row","#kdrama-row","#animated-row","#crime-row"].forEach(s=>$(s).innerHTML=`<div class="empty-state"><strong>Catalogue unavailable</strong>Try again in a moment.</div>`);}
 async function renderContinue(){const saved=getHistory();if(!saved.length)return;$("#continue-section").hidden=false;const items=await Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#continue-row",items.filter(Boolean),"Watch a title and it will appear here.");}
