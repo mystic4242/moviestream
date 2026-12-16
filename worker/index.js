@@ -333,15 +333,13 @@ async function recordAnalyticsEvent(request, env, host) {
     body = await request.json();
   } catch (_) { return json({ error: "Invalid event" }, 400); }
   const event = body && body.event;
-  if (event !== "view" && event !== "time" && event !== "cast_report") return json({ error: "Invalid event type" }, 400);
-  const castReasons = ["cast-option-missing", "tv-not-detected", "connection-failed", "playback-not-visible", "other-cast-issue"];
-  if (event === "cast_report" && !castReasons.includes(body.reason)) return json({ error: "Invalid report reason" }, 400);
+  if (event !== "view" && event !== "time") return json({ error: "Invalid event type" }, 400);
   const browser = ["Brave", "Chrome", "Firefox", "Safari", "Edge", "Opera", "Other"].includes(body.browser) ? body.browser : "Other";
   const device = ["Android", "iOS", "Windows", "macOS", "Linux", "Other"].includes(body.device) ? body.device : "Other";
   const countryValue = request.headers.get("cf-ipcountry") || (request.cf && request.cf.country) || "XX";
   const country = /^[A-Z]{2}$/.test(countryValue) ? countryValue : "XX";
   const site = host === "anime.movie-stream.site" ? "anime" : "movies";
-  const page = event === "cast_report" ? body.reason : (typeof body.page === "string" && /^\/[a-zA-Z0-9/_-]{0,70}$/.test(body.page) ? body.page.slice(0, 72) : "/");
+  const page = typeof body.page === "string" && /^\/[a-zA-Z0-9/_-]{0,70}$/.test(body.page) ? body.page.slice(0, 72) : "/";
   const seconds = event === "time" && Number.isFinite(body.seconds) ? Math.max(1, Math.min(60, Math.round(body.seconds))) : 0;
   if (event === "time" && !seconds) return json({ error: "Invalid duration" }, 400);
   const day = new Date().toISOString().slice(0, 10);
@@ -350,7 +348,7 @@ async function recordAnalyticsEvent(request, env, host) {
       "INSERT INTO analytics_daily (day, event, country, browser, device, site, page, visits, active_seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) " +
       "ON CONFLICT(day, event, country, browser, device, site, page) DO UPDATE SET " +
       "visits = visits + excluded.visits, active_seconds = active_seconds + excluded.active_seconds"
-    ).bind(day, event, country, event === "cast_report" ? "Other" : browser, event === "cast_report" ? "Other" : device, site, page, event === "view" || event === "cast_report" ? 1 : 0, seconds).run();
+    ).bind(day, event, country, browser, device, site, page, event === "view" ? 1 : 0, seconds).run();
     return new Response(null, { status: 204, headers: securityHeaders(new Headers({ "Cache-Control": "no-store" })) });
   } catch (_) { return json({ error: "Analytics write failed. Check the D1 analytics table." }, 503); }
 }
@@ -375,15 +373,14 @@ async function dashboard(env, url) {
       run("SELECT device, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY device ORDER BY visits DESC LIMIT 8", modifier),
       run("SELECT site, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY site ORDER BY visits DESC LIMIT 4", modifier),
       run("SELECT page, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY page ORDER BY visits DESC LIMIT 10", modifier),
-      run("SELECT day, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY day ORDER BY day", modifier),
-      run("SELECT page AS reason, SUM(visits) AS reports FROM analytics_daily WHERE day >= date('now', ?) AND event = 'cast_report' GROUP BY page ORDER BY reports DESC", modifier)
+      run("SELECT day, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY day ORDER BY day", modifier)
     ]);
     const visits = Number(results[0][0] && results[0][0].visits || 0);
     const seconds = Number(results[1][0] && results[1][0].seconds || 0);
     return json({
       range,
       summary: { visits, activeSeconds: seconds, averageSeconds: visits ? seconds / visits : 0 },
-      countries: results[2], browsers: results[3], devices: results[4], sites: results[5], pages: results[6], daily: results[7], castReports: results[8], castReportTotal: results[8].reduce((sum, row) => sum + Number(row.reports || 0), 0),
+      countries: results[2], browsers: results[3], devices: results[4], sites: results[5], pages: results[6], daily: results[7],
       privacy: { storesIp: false, visitorIds: false, uniqueVisitorsAvailable: false, storage: "aggregated daily totals" }
     });
   } catch (_) { return json({ error: "Analytics query failed. Check that the analytics_daily table exists in D1." }, 503); }
