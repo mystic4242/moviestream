@@ -206,7 +206,6 @@ function play(item,season=1,episode=1){
   container.innerHTML=`<section class="watch-player" aria-label="Video player"><div class="player-toolbar"><div><span class="player-live-dot"></span><strong>NOW PLAYING</strong><span class="player-current-title">${safeText(titleOf(item))}${type==="tv"?` · S${season} E${episode}`:""}</span></div><button class="landscape-button" id="player-landscape" type="button" aria-label="Open player in landscape fullscreen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3h8M8 21h8"/></svg><span>Landscape</span></button></div><div class="player-wrap" id="player-stage"><iframe
   src="${src}"
   title="${safeText(titleOf(item))} player"
-  sandbox="allow-scripts allow-same-origin allow-forms"
   allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
   allowfullscreen
   loading="eager"
