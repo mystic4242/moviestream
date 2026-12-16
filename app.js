@@ -288,4 +288,5 @@ if(whatsappInvite){
 }
 
 initGlassSelects();
+syncHomeBottomAd();
 loadHome();
