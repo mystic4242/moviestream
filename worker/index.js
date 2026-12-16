@@ -78,6 +78,10 @@ export default {
         if (url.pathname === "/api/admin/passphrase") return rotatePassphrase(request, env);
       }
       if (url.pathname === "/api/analytics/dashboard") {
+        if (url.pathname === "/api/ai/chat") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      return handleAiChat(request, env, host);
+    }
         if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
         const session = await getAdminSession(request, env);
         if (!session) return json({ error: "Authentication required" }, 401);
@@ -389,4 +393,135 @@ async function dashboard(env, url) {
 function json(data, status = 200) {
   const headers = securityHeaders(new Headers({ ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" }));
   return new Response(JSON.stringify(data), { status, headers });
+}
+
+
+const AI_RATE_BUCKETS = new Map();
+const AI_ALLOWED_HOSTS = new Set(["movie-stream.site", "www.movie-stream.site", "anime.movie-stream.site"]);
+const AI_MODEL = "openai/gpt-oss-20b";
+
+function aiRateLimited(ip) {
+  const now = Date.now();
+  const current = AI_RATE_BUCKETS.get(ip);
+  if (!current || now - current.startedAt > 60000) {
+    AI_RATE_BUCKETS.set(ip, { startedAt: now, count: 1 });
+    if (AI_RATE_BUCKETS.size > 2000) {
+      for (const [key, value] of AI_RATE_BUCKETS) if (now - value.startedAt > 60000) AI_RATE_BUCKETS.delete(key);
+    }
+    return false;
+  }
+  current.count++;
+  return current.count > 12;
+}
+
+function aiTitle(item, mediaType) {
+  return {
+    id: Number(item.id),
+    media_type: mediaType,
+    title: String(item.title || item.name || "Untitled").slice(0, 160),
+    overview: String(item.overview || "").slice(0, 420),
+    poster_path: item.poster_path || null,
+    release_date: item.release_date || item.first_air_date || "",
+    vote_average: Number(item.vote_average || 0)
+  };
+}
+
+async function tmdbAiRequest(path, env) {
+  const response = await fetch(BASE + path, {
+    headers: { Authorization: "Bearer " + env.TMDB_READ_ACCESS_TOKEN, Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error("Catalogue lookup failed");
+  return response.json();
+}
+
+async function executeAiTool(name, rawArgs, env) {
+  let args = {};
+  try { args = JSON.parse(rawArgs || "{}"); } catch (_) {}
+  const query = String(args.query || "").trim().slice(0, 100);
+  if (name === "search_catalogue") {
+    if (query.length < 2) return { titles: [] };
+    const kind = ["movie", "tv", "multi"].includes(args.media_type) ? args.media_type : "multi";
+    const data = await tmdbAiRequest("/search/" + kind + "?query=" + encodeURIComponent(query) + "&include_adult=false&page=1", env);
+    return { titles: (data.results || []).filter(x => x.poster_path && ["movie", "tv"].includes(x.media_type || kind)).slice(0, 6).map(x => aiTitle(x, x.media_type || kind)) };
+  }
+  if (name === "get_similar_titles") {
+    const id = Number(args.id);
+    const kind = args.media_type === "tv" ? "tv" : "movie";
+    if (!Number.isInteger(id) || id < 1 || id > 99999999) return { titles: [] };
+    const data = await tmdbAiRequest("/" + kind + "/" + id + "/recommendations?page=1", env);
+    return { titles: (data.results || []).filter(x => x.poster_path).slice(0, 6).map(x => aiTitle(x, kind)) };
+  }
+  return { titles: [] };
+}
+
+async function handleAiChat(request, env, host) {
+  const origin = request.headers.get("Origin") || "";
+  let originHost = "";
+  try { originHost = new URL(origin).hostname.toLowerCase(); } catch (_) {}
+  if (!AI_ALLOWED_HOSTS.has(host) || originHost !== host) return json({ error: "Origin not allowed" }, 403);
+  if (!env.GROQ_API_KEY) return json({ error: "MovieStream AI is not configured yet. Add the GROQ_API_KEY secret to the Worker." }, 503);
+  if (!env.TMDB_READ_ACCESS_TOKEN) return json({ error: "Movie catalogue is temporarily unavailable." }, 503);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (aiRateLimited(ip)) return json({ error: "Too many AI requests. Please wait a minute and try again." }, 429);
+
+  let body;
+  try {
+    const length = Number(request.headers.get("Content-Length") || 0);
+    if (length > 12000) return json({ error: "Message is too large." }, 413);
+    body = await request.json();
+  } catch (_) { return json({ error: "Invalid message." }, 400); }
+
+  if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 10) return json({ error: "Invalid conversation." }, 400);
+  const messages = [];
+  for (const item of body.messages) {
+    if (!item || !["user", "assistant"].includes(item.role) || typeof item.content !== "string" || !item.content.trim() || item.content.length > 1200) {
+      return json({ error: "Messages must be plain text and under 1,200 characters." }, 400);
+    }
+    messages.push({ role: item.role, content: item.content.trim() });
+  }
+  if (messages[messages.length - 1].role !== "user") return json({ error: "A user message is required." }, 400);
+
+  const tools = [
+    { type: "function", function: { name: "search_catalogue", description: "Search the real MovieStream TMDB catalogue for movies or TV shows matching a title, topic, mood, genre, actor, or natural-language description. Use this whenever the user asks to find or recommend titles.", parameters: { type: "object", properties: { query: { type: "string", description: "A concise catalogue search query." }, media_type: { type: "string", enum: ["multi", "movie", "tv"] } }, required: ["query", "media_type"], additionalProperties: false } } },
+    { type: "function", function: { name: "get_similar_titles", description: "Get real TMDB recommendations similar to a known movie or TV show. Use only when the user gives a specific title and wants similar titles.", parameters: { type: "object", properties: { id: { type: "integer" }, media_type: { type: "string", enum: ["movie", "tv"] } }, required: ["id", "media_type"], additionalProperties: false } } }
+  ];
+  const system = {
+    role: "system",
+    content: "You are MovieStream AI, the movie and TV discovery assistant for MovieStream. Help users discover movies and series, explain genres and stories without spoilers unless asked, and answer platform questions. For recommendations or catalogue searches, call the provided catalogue tools and recommend ONLY titles returned by those tools. Never invent titles, IDs, ratings, release dates, or availability. If the catalogue returns no matches, say so and suggest refining the search. Keep answers concise and friendly. Do not claim a title is available to stream on a specific service unless the catalogue data explicitly confirms it. Never ask for passwords, payment details, or sensitive personal information. If a user asks unrelated questions, briefly steer them back to movies and TV."
+  };
+  const conversation = [system, ...messages.slice(-8)];
+  const collected = new Map();
+  try {
+    let completion = null;
+    for (let round = 0; round < 3; round++) {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + env.GROQ_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: AI_MODEL, messages: conversation, tools, tool_choice: "auto", temperature: 0.35, max_completion_tokens: 650 })
+      });
+      if (!response.ok) {
+        const status = response.status;
+        return json({ error: status === 429 ? "MovieStream AI is busy right now. Try again shortly." : "MovieStream AI couldn't respond right now. Please try again." }, status === 429 ? 429 : 502);
+      }
+      completion = await response.json();
+      const message = completion.choices?.[0]?.message;
+      if (!message) throw new Error("Empty AI response");
+      if (!Array.isArray(message.tool_calls) || !message.tool_calls.length) {
+        const answer = String(message.content || "").trim().slice(0, 3500);
+        if (!answer) throw new Error("Empty AI answer");
+        return json({ answer, titles: Array.from(collected.values()).slice(0, 8), model: AI_MODEL });
+      }
+      conversation.push({ role: "assistant", content: message.content || null, tool_calls: message.tool_calls });
+      for (const call of message.tool_calls.slice(0, 3)) {
+        const name = call.function?.name || "";
+        const result = await executeAiTool(name, call.function?.arguments, env);
+        for (const title of result.titles || []) collected.set(title.media_type + ":" + title.id, title);
+        conversation.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
+      }
+    }
+    return json({ answer: "I found a few titles, but couldn't finish the recommendation. Try asking again.", titles: Array.from(collected.values()).slice(0, 8), model: AI_MODEL });
+  } catch (error) {
+    console.error("MovieStream AI request failed:", error?.name || "Error");
+    return json({ error: "MovieStream AI is temporarily unavailable. Please try again." }, 502);
+  }
 }
