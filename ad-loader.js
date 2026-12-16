@@ -2,8 +2,6 @@
   "use strict";
 
   const standardKey = "40d0e53f9c4d865f67317bf6234d0802";
-  const bottomDesktopKey = "56842e5715d3387375c9f6bad84bf91a";
-  const bottomMobileKey = "ae8fae1abf4790cf9f13d5987a680698";
   const queue = [];
   let loading = false;
 
@@ -69,13 +67,10 @@
     enqueue(slot, standardKey, dimensionsForStandardBanner());
   };
 
+  // Use the standard, reviewed banner zone for the bottom placement on all screens.
+  // The separate desktop-responsive and mobile bottom zones are intentionally disabled.
   window.loadMovieStreamBottomBanner = function (slot) {
-    const desktop = window.matchMedia("(min-width: 768px)").matches;
-    enqueue(
-      slot,
-      desktop ? bottomDesktopKey : bottomMobileKey,
-      desktop ? { width: 728, height: 90 } : { width: 320, height: 50 }
-    );
+    enqueue(slot, standardKey, dimensionsForStandardBanner());
   };
 
   document.querySelectorAll("[data-ad-banner]")
