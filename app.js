@@ -112,7 +112,7 @@ async function showProvider(id,name,kind="movie",sort="popularity.desc"){
  await loadProviderPage(1);
  updateNav("provider");$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
 }
-function renderHomeGenres(){const tiles=[["Action",28],["Comedy",35],["Horror",27],["Sci-Fi",878],["Romance",10749],["Animation",16],["Crime",80],["Documentary",99]];const el=$("#home-genre-tiles");if(el)el.innerHTML=tiles.map(x=>"<button class=\"home-genre-tile\" type=\"button\" data-home-genre=\""+x[1]+"\">"+x[0]+"<span>Explore →</span></button>").join("");}
+function renderHomeGenres(){const tiles=[["Action",28],["Comedy",35],["Horror",27],["Sci-Fi",878],["Romance",10749],["Animation",16],["Crime",80],["Documentary",99]];const el=$("#home-genre-tiles");if(el)el.innerHTML=tiles.map(x=>"<button class=\"home-genre-tile\" type=\"button\" data-home-genre=\""+x[1]+"\">"+x[0]+"</button>").join("");}
 async function loadHome(){
   try{
     const [trending,tv,fresh,rated,kdrama,animated,crime]=await Promise.all([api("/trending/all/week"),api("/tv/popular"),api("/movie/now_playing"),api("/movie/top_rated"),api("/discover/tv?with_original_language=ko&sort_by=popularity.desc&vote_count.gte=50"),api("/discover/movie?with_genres=16&sort_by=popularity.desc"),api("/discover/tv?with_genres=80&sort_by=popularity.desc")]);
