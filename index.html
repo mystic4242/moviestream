@@ -23,9 +23,28 @@
   <link rel="preconnect" href="https://image.tmdb.org"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/splash.css">
   <script src="/analytics-client.js" defer></script><script src="/site-health.js"></script>
 </head>
 <body>
+  <div class="ms-intro" id="ms-intro" role="status" aria-label="Loading MovieStream" hidden>
+    <div class="ms-intro-lockup">
+      <span class="ms-intro-mark" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M16 10.5c0-2.2 2.4-3.5 4.3-2.4l35 20a4.5 4.5 0 0 1 0 7.7l-35 20A2.9 2.9 0 0 1 16 53.3z"/></svg></span>
+      <span class="ms-intro-name">Movie<span>Stream</span></span>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const intro = document.getElementById('ms-intro');
+      if (!intro) return;
+      intro.hidden = false;
+      const finish = () => {
+        intro.classList.add('is-leaving');
+        window.setTimeout(() => { intro.hidden = true; }, 360);
+      };
+      window.setTimeout(finish, 1050);
+    })();
+  </script>
   <noscript><div style="max-width:720px;margin:4rem auto;padding:2rem;color:#f3f7f4;font:16px/1.6 Arial,sans-serif;background:#102019;border-radius:16px"><h1>MovieStream</h1><p>JavaScript is required to browse MovieStream. Please enable JavaScript in your browser and reload this page.</p></div></noscript>
   <aside class="sidebar" aria-label="Main navigation">
     <a class="brand" href="#home" data-view="home"><span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 5.8c0-1.6 1.7-2.6 3.1-1.8l17 10.2a2.1 2.1 0 0 1 0 3.6l-17 10.2A2.1 2.1 0 0 1 8 26.2z"/></svg></span><span>Movie<span>Stream</span></span></a>
