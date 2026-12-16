@@ -466,9 +466,9 @@ async function handleAiChat(request, env, host) {
 
   let body;
   try {
-    const length = Number(request.headers.get("Content-Length") || 0);
-    if (length > 12000) return json({ error: "Message is too large." }, 413);
-    body = await request.json();
+    const rawBody = await request.text();
+    if (rawBody.length > 12000) return json({ error: "Message is too large." }, 413);
+    body = JSON.parse(rawBody);
   } catch (_) { return json({ error: "Invalid message." }, 400); }
 
   if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 10) return json({ error: "Invalid conversation." }, 400);
@@ -487,7 +487,7 @@ async function handleAiChat(request, env, host) {
   ];
   const system = {
     role: "system",
-    content: "You are MovieStream AI, the movie and TV discovery assistant for MovieStream. Help users discover movies and series, explain genres and stories without spoilers unless asked, and answer platform questions. For recommendations or catalogue searches, call the provided catalogue tools and recommend ONLY titles returned by those tools. Never invent titles, IDs, ratings, release dates, or availability. If the catalogue returns no matches, say so and suggest refining the search. Keep answers concise and friendly. Do not claim a title is available to stream on a specific service unless the catalogue data explicitly confirms it. Never ask for passwords, payment details, or sensitive personal information. If a user asks unrelated questions, briefly steer them back to movies and TV."
+    content: "You are MovieStream AI, the movie and TV discovery assistant for MovieStream. Help users discover movies and series, explain genres and stories without spoilers unless asked, and answer platform questions. Reply in the same language as the user's latest message. For recommendations or catalogue searches, call the provided catalogue tools and recommend ONLY titles returned by those tools. Never invent titles, IDs, ratings, release dates, or availability. If the catalogue returns no matches, say so and suggest refining the search. Keep answers concise and friendly. Do not claim a title is available to stream on a specific service unless the catalogue data explicitly confirms it. Never ask for passwords, payment details, or sensitive personal information. If a user asks unrelated questions, briefly steer them back to movies and TV."
   };
   const conversation = [system, ...messages.slice(-8)];
   const collected = new Map();
