@@ -239,7 +239,32 @@ function syncHomeBottomAd(){
 function setSections(view){syncHomeBottomAd();$("#provider-controls").hidden=view!=="provider";["#hero","#continue-section","#trending-section","#providers-section","#top10-section","#fresh-section","#tv-section","#genre-tiles-section","#rated-section","#kdrama-section","#animated-section","#crime-section","#anime-section","#results-section","#watchlist-section","#history-section"].forEach(s=>$(s).hidden=true);if(view==="home"){["#hero","#trending-section","#providers-section","#top10-section","#fresh-section","#tv-section","#genre-tiles-section","#rated-section","#kdrama-section","#animated-section","#crime-section","#anime-section"].forEach(s=>$(s).hidden=false);if(getHistory().length)$("#continue-section").hidden=false;}else if(view==="provider"){$("#providers-section").hidden=false;$("#results-section").hidden=false;}else if(view==="watchlist")$("#watchlist-section").hidden=false;else if(view==="history")$("#history-section").hidden=false;else $("#results-section").hidden=false;}
 async function discover(view,page=1){state.currentView=view;state.page=page;state.query="";state.activeGenre=null;setSections(view);$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;$("#results-title").textContent=({tv:"Popular TV Shows",movies:"Popular Movies",trending:"Trending This Week",toprated:"Top Rated",popular:"Popular Movies",genres:"Browse by Genre"})[view]||"Explore titles";$("#results-kicker").textContent="DISCOVER";try{let endpoint=view==="tv"?"/tv/popular":view==="toprated"?"/movie/top_rated":view==="trending"?"/trending/all/week":view==="genres"?"/movie/popular":"/movie/popular";const data=await api(`${endpoint}?page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];if(view==="toprated"||view==="trending")state.filter="all";applyFilter();$("#load-more").hidden=!(data.page<data.total_pages);if(view==="genres")await loadGenres();}catch(error){$("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`;}updateNav(view);if(page===1)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});}
 async function loadGenres(){try{const data=await api("/genre/movie/list");state.genres=data.genres||[];$("#genre-chips").hidden=false;$("#genre-chips").innerHTML=state.genres.map(g=>`<button class="genre-chip" data-genre="${g.id}">${safeText(g.name)}</button>`).join("");}catch{}}
-async function genreSearch(id,page=1){state.activeGenre=id;state.page=page;document.querySelectorAll(".genre-chip").forEach(b=>b.classList.toggle("selected",Number(b.dataset.genre)===id));try{const data=await api(`/discover/movie?with_genres=${id}&page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];renderList("#results-grid",state.lastResults.filter(x=>x.poster_path));$("#load-more").hidden=!(data.page<data.total_pages);}catch(e){toast(e.message);}}
+async function genreSearch(id,page=1){
+  const genreNames={28:"Action",35:"Comedy",27:"Horror",878:"Sci-Fi",10749:"Romance",16:"Animation",80:"Crime",99:"Documentary"};
+  state.currentView="genre";
+  state.activeGenre=id;
+  state.page=page;
+  state.query="";
+  setSections("genre");
+  $("#provider-controls").hidden=true;
+  $("#filter-bar").hidden=false;
+  $("#genre-chips").hidden=true;
+  $("#results-kicker").textContent="BROWSE BY GENRE";
+  $("#results-title").textContent=(genreNames[id]||state.genres.find(g=>g.id===id)?.name||"Genre")+" Movies";
+  document.querySelectorAll(".genre-chip").forEach(b=>b.classList.toggle("selected",Number(b.dataset.genre)===id));
+  if(page===1)$("#results-grid").innerHTML='<div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div>';
+  try{
+    const data=await api(`/discover/movie?with_genres=${id}&sort_by=popularity.desc&page=${page}`);
+    state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];
+    applyFilter();
+    $("#load-more").hidden=!(data.page<data.total_pages);
+  }catch(e){
+    $("#results-grid").innerHTML=`<div class="empty-state">${safeText(e.message)}</div>`;
+    $("#load-more").hidden=true;
+  }
+  updateNav("genres");
+  if(page===1)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
+}
 async function search(query,page=1){state.query=query;state.page=page;state.currentView="search";setSections("search");$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;$("#results-kicker").textContent="FIND YOUR NEXT WATCH";$("#results-title").textContent=`Results for “${query}”`;try{const data=await api(`/search/multi?query=${encodeURIComponent(query)}&page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];applyFilter();$("#load-more").hidden=!(data.page<data.total_pages);}catch(error){$("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`;}updateNav("search");$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});}
 function applyFilter(){const items=state.lastResults.filter(x=>x.poster_path&&(state.filter==="all"||typeOf(x)===state.filter));renderList("#results-grid",items,"Try another title or switch the filter.");}
 async function showWatchlist(){state.currentView="watchlist";setSections("watchlist");const saved=getWatchlist();const items=await Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#watchlist-grid",items.filter(Boolean),"Titles you save will appear here.");updateNav("watchlist");$("#watchlist-section").scrollIntoView({behavior:"smooth"});}
