@@ -726,3 +726,59 @@ body{background:var(--bg)}
 .whatsapp-invite-later{position:relative;margin-top:13px;padding:9px 16px;border:0;background:transparent;color:rgba(236,243,252,.68);font-size:12px}
 @media(max-width:760px){.whatsapp-invite{padding:18px}.whatsapp-invite-card{padding:27px 21px 20px;border-radius:25px}.whatsapp-invite-card h2{font-size:22px}}
 @media(prefers-reduced-transparency:reduce){.mobile-nav,.whatsapp-invite-card{backdrop-filter:none;-webkit-backdrop-filter:none}}
+
+
+/* Plain navigation labels inside the glass dock */
+@media(max-width:760px){
+  .mobile-nav button,
+  .mobile-nav button.active{
+    border:0!important;
+    outline:0;
+    background:transparent!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  .mobile-nav button.active{color:#fff}
+  .mobile-nav button:focus-visible{outline:2px solid rgba(235,243,255,.6);outline-offset:-3px}
+}
+
+/* Custom glass dropdowns for language, season and episode */
+.ms-glass-select{position:relative;display:inline-flex;min-width:0;flex:1}
+.ms-glass-select>select.ms-native-select{
+  position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;
+  overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;opacity:0!important;
+}
+.ms-glass-trigger{
+  width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 14px;border:1px solid rgba(235,243,255,.19);border-radius:15px;
+  color:#f4f7fc;background:linear-gradient(145deg,rgba(245,249,255,.13),rgba(160,180,205,.055));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 7px 22px rgba(0,0,0,.16);
+  -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  font:600 13px Inter,system-ui,sans-serif;text-align:left;cursor:pointer;
+}
+.ms-glass-trigger:after{content:"";width:8px;height:8px;flex:none;border-right:1.5px solid rgba(244,248,255,.75);border-bottom:1.5px solid rgba(244,248,255,.75);transform:rotate(45deg) translateY(-2px);transition:transform .18s}
+.ms-glass-select.is-open .ms-glass-trigger:after{transform:rotate(225deg) translate(-2px,-1px)}
+.ms-glass-menu{
+  position:absolute;z-index:100;left:0;right:0;top:calc(100% + 8px);max-height:260px;overflow:auto;
+  padding:6px;border:1px solid rgba(235,243,255,.2);border-radius:17px;
+  background:linear-gradient(145deg,rgba(38,46,59,.96),rgba(15,20,29,.97));
+  box-shadow:0 18px 48px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+}
+.ms-glass-option{
+  display:flex;width:100%;min-height:40px;align-items:center;padding:9px 11px;border:0;border-radius:11px;
+  color:rgba(241,246,253,.82);background:transparent;text-align:left;font:500 12px Inter,system-ui,sans-serif;
+}
+.ms-glass-option:hover,.ms-glass-option[aria-selected="true"]{color:#fff;background:rgba(235,243,255,.13)}
+.ms-glass-option[aria-selected="true"]:after{content:"✓";margin-left:auto;color:#b9d6f4;font-weight:800}
+.episode-picker .ms-glass-select{min-width:0}
+.language-control .ms-glass-select{flex:0 1 auto;min-width:118px}
+.language-control .ms-glass-trigger{min-height:40px;border-radius:99px;padding:0 13px;font-size:12px}
+@media(max-width:760px){
+  .episode-picker{gap:9px}
+  .episode-picker .ms-glass-select{min-width:0}
+  .episode-picker .ms-glass-trigger{min-height:45px;padding:0 11px;font-size:12px}
+  .language-control .ms-glass-select{min-width:110px;max-width:130px}
+  .language-control .ms-glass-trigger{min-height:38px;padding:0 10px;font-size:11px}
+}
