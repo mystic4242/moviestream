@@ -14,6 +14,52 @@ async function api(path){
   if(!response.ok){let detail="";try{detail=(await response.json()).error||""}catch{};throw new Error(detail || (response.status===503?"Catalogue service is not configured yet.":`Catalogue request failed (${response.status}).`));}
   return response.json();
 }
+
+function refreshGlassSelect(select){
+  if(!select)return;
+  const shell=select.closest(".ms-glass-select");
+  if(!shell)return;
+  const trigger=shell.querySelector(".ms-glass-trigger"),menu=shell.querySelector(".ms-glass-menu");
+  const current=select.selectedOptions?.[0];
+  trigger.textContent=current?.textContent||select.getAttribute("aria-label")||"Choose";
+  const arrow=document.createElement("span");arrow.className="ms-glass-arrow";trigger.appendChild(arrow);
+  menu.replaceChildren();
+  [...select.options].forEach(option=>{
+    const item=document.createElement("button");item.type="button";item.className="ms-glass-option";
+    item.setAttribute("role","option");item.setAttribute("aria-selected",String(option.value===select.value));
+    item.textContent=option.textContent;item.disabled=option.disabled;
+    item.addEventListener("click",()=>{
+      select.value=option.value;
+      select.dispatchEvent(new Event("change",{bubbles:true}));
+      refreshGlassSelect(select);shell.classList.remove("is-open");trigger.setAttribute("aria-expanded","false");
+    });
+    menu.appendChild(item);
+  });
+}
+function enhanceGlassSelect(select){
+  if(!select||select.closest(".ms-glass-select"))return;
+  const shell=document.createElement("span");shell.className="ms-glass-select";
+  select.parentNode.insertBefore(shell,select);shell.appendChild(select);select.classList.add("ms-native-select");
+  const trigger=document.createElement("button");trigger.type="button";trigger.className="ms-glass-trigger";
+  trigger.setAttribute("aria-haspopup","listbox");trigger.setAttribute("aria-expanded","false");
+  const menu=document.createElement("div");menu.className="ms-glass-menu";menu.setAttribute("role","listbox");menu.hidden=true;
+  shell.append(trigger,menu);
+  trigger.addEventListener("click",()=>{
+    const opening=!shell.classList.contains("is-open");
+    document.querySelectorAll(".ms-glass-select.is-open").forEach(other=>{other.classList.remove("is-open");other.querySelector(".ms-glass-menu").hidden=true;other.querySelector(".ms-glass-trigger").setAttribute("aria-expanded","false")});
+    shell.classList.toggle("is-open",opening);menu.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening));
+  });
+  select.addEventListener("change",()=>refreshGlassSelect(select));
+  refreshGlassSelect(select);
+}
+function initGlassSelects(root=document){
+  root.querySelectorAll("#language-select,#season-select,#episode-select").forEach(enhanceGlassSelect);
+}
+document.addEventListener("click",event=>{
+  if(event.target.closest(".ms-glass-select"))return;
+  document.querySelectorAll(".ms-glass-select.is-open").forEach(shell=>{shell.classList.remove("is-open");shell.querySelector(".ms-glass-menu").hidden=true;shell.querySelector(".ms-glass-trigger").setAttribute("aria-expanded","false")});
+});
+
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>el.classList.remove("show"),2300);}
 function getWatchlist(){try{return JSON.parse(localStorage.getItem("ms-watchlist")||"[]")}catch{return[]}}
 function saveWatchlist(items){localStorage.setItem("ms-watchlist",JSON.stringify(items.slice(0,100)))}
@@ -126,7 +172,7 @@ function showDetail(item){
     </button>
   </section>`:"";
   content.innerHTML=`<div class="detail-backdrop" style="${backdrop?`background-image:url('${backdrop}')`:""}"><div class="detail-head"><span class="eyebrow">${type==="tv"?"SERIES":"MOVIE"} DETAILS</span><h2>${safeText(titleOf(item))}</h2><div class="detail-meta"><span class="rating">★ ${Number(item.vote_average||0).toFixed(1)}</span><span>${year(item.release_date||item.first_air_date)}</span><span>${type==="tv"?`${item.number_of_seasons||1} seasons`:(item.runtime?`${item.runtime} min`:"Feature film")}</span></div></div></div><div class="detail-body"><p class="detail-overview">${safeText(item.overview||"No synopsis is available for this title.")}</p>${trailerSection}${castSection}<div class="detail-actions"><button class="primary-button" id="start-play">▶ &nbsp; ${type==="tv"?"Watch Episode":"Watch Now"}</button><button class="secondary-button" id="detail-save">${saved?"✓ Saved":"＋ Add to List"}</button></div>${type==="tv"?`<div class="episode-picker"><select id="season-select" aria-label="Season">${Array.from({length:Math.min(item.number_of_seasons||1,40)},(_,i)=>`<option value="${i+1}">Season ${i+1}</option>`).join("")}</select><select id="episode-select" aria-label="Episode"><option value="1">Episode 1</option></select></div>`:""}<div id="player-container"></div><section id="player-recommendations" class="player-recommendations" hidden><div class="section-heading"><h3><i></i>Recommended for you</h3><span class="recommendation-note">More stories to explore</span></div><div class="poster-row" id="player-recommendation-row"></div></section><p class="detail-overview detail-genres">${safeText((item.genres||[]).map(g=>g.name).join(" · "))}</p></div>`;
-  $("#modal-backdrop").hidden=false;syncHomeBottomAd();$("#detail-save").addEventListener("click",()=>{toggleSave(id,type);$("#detail-save").textContent=getWatchlist().some(x=>x.id===id&&x.type===type)?"✓ Saved":"＋ Add to List";});
+  initGlassSelects(content);$("#modal-backdrop").hidden=false;syncHomeBottomAd();$("#detail-save").addEventListener("click",()=>{toggleSave(id,type);$("#detail-save").textContent=getWatchlist().some(x=>x.id===id&&x.type===type)?"✓ Saved":"＋ Add to List";});
   content.querySelectorAll("[data-person]").forEach(button=>button.addEventListener("click",()=>loadPersonProfile(Number(button.dataset.person))));
   $("#play-trailer")?.addEventListener("click",event=>{
     const key=event.currentTarget.dataset.trailerKey;
@@ -242,4 +288,5 @@ if(whatsappInvite){
   }
 }
 
+initGlassSelects();
 loadHome();
