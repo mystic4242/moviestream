@@ -22,7 +22,6 @@ function refreshGlassSelect(select){
   const trigger=shell.querySelector(".ms-glass-trigger"),menu=shell.querySelector(".ms-glass-menu");
   const current=select.selectedOptions?.[0];
   trigger.textContent=current?.textContent||select.getAttribute("aria-label")||"Choose";
-  const arrow=document.createElement("span");arrow.className="ms-glass-arrow";trigger.appendChild(arrow);
   menu.replaceChildren();
   [...select.options].forEach(option=>{
     const item=document.createElement("button");item.type="button";item.className="ms-glass-option";
