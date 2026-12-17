@@ -1,6 +1,6 @@
 /* MovieStream AI assistant */
-#ms-ai-toggle{position:fixed;right:22px;bottom:24px;z-index:70;display:flex;align-items:center;gap:9px;height:48px;padding:0 17px;border:1px solid rgba(181,211,193,.35);border-radius:6px;background:#d0e0d6;color:#152019;font-size:12px;font-weight:800;box-shadow:0 8px 28px rgba(0,0,0,.3)}
-#ms-ai-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#ms-ai-toggle{position:fixed;right:22px;bottom:24px;z-index:70;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid rgba(181,211,193,.35);border-radius:50%;background:#d0e0d6;color:#152019;box-shadow:0 8px 24px rgba(0,0,0,.28);cursor:pointer}
+#ms-ai-toggle svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #ms-ai-panel{position:fixed;right:22px;bottom:84px;z-index:71;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100dvh - 112px));display:flex;flex-direction:column;background:#101419;border:1px solid #39443e;border-radius:8px;box-shadow:0 22px 70px rgba(0,0,0,.55);overflow:hidden}
 #ms-ai-panel[hidden]{display:none}
 .ms-ai-head{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid rgba(255,255,255,.09)}
@@ -26,7 +26,7 @@
 #ms-ai-input:focus{border-color:#a9cbb8}
 #ms-ai-send{height:42px;padding:0 14px;border:0;border-radius:4px;background:#d0e0d6;color:#152019;font-size:11px;font-weight:800}
 #ms-ai-send:disabled{opacity:.55;cursor:wait}
-@media(max-width:760px){#ms-ai-toggle{right:14px;bottom:84px;height:44px;padding:0 13px}#ms-ai-panel{right:10px;bottom:137px;width:calc(100vw - 20px);height:min(560px,calc(100dvh - 160px))}}
+@media(max-width:760px){#ms-ai-toggle{right:14px;bottom:84px;width:42px;height:42px}#ms-ai-panel{right:10px;bottom:137px;width:calc(100vw - 20px);height:min(560px,calc(100dvh - 160px))}}
 @media(prefers-reduced-motion:reduce){#ms-ai-panel *{scroll-behavior:auto}}
 
 /* Keep the AI launcher visible above the mobile navigation and decorative layers. */
@@ -35,12 +35,16 @@
   right:18px!important;
   bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;
   z-index:9999!important;
-  display:flex!important;
+  display:grid!important;
+  place-items:center!important;
+  width:42px!important;
+  height:42px!important;
+  padding:0!important;
   visibility:visible!important;
   opacity:1!important;
   pointer-events:auto!important;
 }
 #ms-ai-panel{z-index:10000!important}
 @media(min-width:761px){
-  #ms-ai-toggle{bottom:22px!important;right:22px!important}
+  #ms-ai-toggle{bottom:22px!important;right:22px!important;width:44px!important;height:44px!important}
 }
