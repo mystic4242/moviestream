@@ -54,3 +54,40 @@
 #ms-ai-toggle img{display:block;width:100%;height:100%;object-fit:contain}
 .ms-ai-mark{width:34px;height:34px;flex:none;display:block;background:transparent!important;border-radius:0!important;overflow:hidden}
 .ms-ai-mark img{display:block;width:100%;height:100%;object-fit:contain}
+
+
+/* Liquid-glass send button */
+#ms-ai-send{
+  position:relative;
+  min-width:72px;
+  height:42px;
+  padding:0 16px;
+  overflow:hidden;
+  border:1px solid rgba(235,243,255,.24);
+  border-radius:14px;
+  color:#f4f7fc;
+  background:linear-gradient(145deg,rgba(245,249,255,.17),rgba(160,180,205,.075));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 7px 20px rgba(0,0,0,.2);
+  -webkit-backdrop-filter:blur(18px) saturate(170%);
+  backdrop-filter:blur(18px) saturate(170%);
+  font-size:11px;
+  font-weight:800;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+#ms-ai-send:before{
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:55%;
+  pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.14),transparent 70%);
+}
+#ms-ai-send:hover:not(:disabled){
+  border-color:rgba(240,247,255,.42);
+  background:linear-gradient(145deg,rgba(245,249,255,.23),rgba(160,180,205,.11));
+  transform:translateY(-1px);
+}
+#ms-ai-send:disabled{opacity:.5;cursor:wait;transform:none}
+@media(prefers-reduced-transparency:reduce){
+  #ms-ai-send{-webkit-backdrop-filter:none;backdrop-filter:none;background:#252d38}
+}
