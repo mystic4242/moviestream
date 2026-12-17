@@ -454,6 +454,23 @@ async function executeAiTool(name, rawArgs, env) {
   return { titles: [] };
 }
 
+function cleanAiAnswer(value) {
+  return String(value)
+    .replace(/\r\n?/g, "\n")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^ {0,3}#{1,6}\s*/gm, "")
+    .replace(/\*\*(.*?)\*\*/gs, "$1")
+    .replace(/__(.*?)__/gs, "$1")
+    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, "$1")
+    .replace(/(?<!_)_([^_\n]+)_(?!_)/g, "$1")
+    .replace(/^ {0,3}[-*+]\s+/gm, "")
+    .replace(/^\s*\d+[.)]\s+/gm, "")
+    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}]\uFE0F?/gu, "")
+    .replace(/[\t ]{2,}/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 async function handleAiChat(request, env, host) {
   const origin = request.headers.get("Origin") || "";
   let originHost = "";
@@ -487,7 +504,7 @@ async function handleAiChat(request, env, host) {
   ];
   const system = {
     role: "system",
-    content: "You are MovieStream AI, the movie and TV discovery assistant for MovieStream. Help users discover movies and series, explain genres and stories without spoilers unless asked, and answer platform questions. Reply in the same language as the user's latest message. For recommendations or catalogue searches, call the provided catalogue tools and recommend ONLY titles returned by those tools. Never invent titles, IDs, ratings, release dates, or availability. If the catalogue returns no matches, say so and suggest refining the search. Keep answers concise and friendly. Do not claim a title is available to stream on a specific service unless the catalogue data explicitly confirms it. Never ask for passwords, payment details, or sensitive personal information. If a user asks unrelated questions, briefly steer them back to movies and TV."
+    content: "You are MovieStream AI, the movie and TV discovery assistant for MovieStream. Help users discover movies and series, explain genres and stories without spoilers unless asked, and answer platform questions. Reply in the same language as the user's latest message. For recommendations or catalogue searches, call the provided catalogue tools and recommend ONLY titles returned by those tools. Never invent titles, IDs, ratings, release dates, or availability. If the catalogue returns no matches, say so and suggest refining the search. Keep answers concise, natural, and easy to read. Use plain text only: do not use Markdown, headings, bold or italic markers, code fences, decorative separators, emojis, or unusual symbols. Use ordinary punctuation and short paragraphs. Do not claim a title is available to stream on a specific service unless the catalogue data explicitly confirms it. Never ask for passwords, payment details, or sensitive personal information. If a user asks unrelated questions, briefly steer them back to movies and TV."
   };
   const conversation = [system, ...messages.slice(-8)];
   const collected = new Map();
@@ -507,7 +524,7 @@ async function handleAiChat(request, env, host) {
       const message = completion.choices?.[0]?.message;
       if (!message) throw new Error("Empty AI response");
       if (!Array.isArray(message.tool_calls) || !message.tool_calls.length) {
-        const answer = String(message.content || "").trim().slice(0, 3500);
+        const answer = cleanAiAnswer(message.content || "").slice(0, 3500);
         if (!answer) throw new Error("Empty AI answer");
         return json({ answer, titles: Array.from(collected.values()).slice(0, 8), model: AI_MODEL });
       }
