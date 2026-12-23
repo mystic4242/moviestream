@@ -660,24 +660,6 @@ body{background:var(--bg)}
 }
 
 
-/* Static winter snowflakes — no animation or scripting */
-.winter-static-flakes{
-  position:fixed;inset:0;z-index:20;overflow:hidden;pointer-events:none;
-  color:rgba(235,243,255,.72);font-family:Arial,sans-serif;
-}
-.winter-static-flakes span{position:absolute;line-height:1;text-shadow:0 0 5px rgba(220,235,255,.18)}
-.winter-static-flakes span:nth-child(1){left:5%;top:18%;font-size:13px;opacity:.7}
-.winter-static-flakes span:nth-child(2){left:17%;top:34%;font-size:9px;opacity:.55}
-.winter-static-flakes span:nth-child(3){left:29%;top:12%;font-size:11px;opacity:.65}
-.winter-static-flakes span:nth-child(4){left:43%;top:47%;font-size:14px;opacity:.6}
-.winter-static-flakes span:nth-child(5){left:57%;top:23%;font-size:9px;opacity:.7}
-.winter-static-flakes span:nth-child(6){left:69%;top:39%;font-size:12px;opacity:.55}
-.winter-static-flakes span:nth-child(7){left:82%;top:16%;font-size:14px;opacity:.65}
-.winter-static-flakes span:nth-child(8){left:94%;top:52%;font-size:10px;opacity:.6}
-.winter-static-flakes span:nth-child(9){left:11%;top:72%;font-size:11px;opacity:.6}
-.winter-static-flakes span:nth-child(10){left:36%;top:84%;font-size:9px;opacity:.55}
-.winter-static-flakes span:nth-child(11){left:73%;top:76%;font-size:13px;opacity:.65}
-.winter-static-flakes span:nth-child(12){left:89%;top:91%;font-size:9px;opacity:.55}
 
 
 /* Clear liquid-glass mobile navigation */
@@ -821,7 +803,7 @@ body{background:var(--bg)}
   box-shadow:0 16px 48px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.025);
 }
 .hero:after{
-  content:"CHRISTMAS EDITION  •  2026";
+  content:"MERRY CHRISTMAS";
   position:absolute;
   top:18px;right:20px;z-index:2;
   padding:8px 12px;
@@ -858,7 +840,6 @@ body{background:var(--bg)}
 }
 .section-heading h2 i{background:#a8323d}
 .text-link:hover{color:#e4c98f}
-.winter-static-flakes{color:rgba(241,232,211,.55)}
 .winter-snowbank{background:#e8e4dc}
 @media(max-width:760px){
   .hero:after{top:12px;right:12px;padding:7px 9px;font-size:8px;letter-spacing:1.1px}
@@ -866,4 +847,22 @@ body{background:var(--bg)}
 }
 @media(prefers-reduced-motion:reduce){
   .hero,.hero *,.poster-card,.poster-image{transition:none!important}
+}
+
+
+/* Static Christmas tree and presents — decorative only */
+.winter-christmas-decor{
+  position:fixed;right:22px;bottom:22px;z-index:24;
+  display:flex;align-items:flex-end;gap:3px;
+  pointer-events:none;user-select:none;
+  filter:drop-shadow(0 4px 8px rgba(0,0,0,.32));
+}
+.winter-christmas-decor .tree{font-size:46px;line-height:1}
+.winter-christmas-decor .gift{font-size:25px;line-height:1}
+.winter-christmas-decor .gift:last-child{font-size:21px}
+@media(max-width:760px){
+  .winter-christmas-decor{right:9px;bottom:78px;gap:1px}
+  .winter-christmas-decor .tree{font-size:37px}
+  .winter-christmas-decor .gift{font-size:21px}
+  .winter-christmas-decor .gift:last-child{font-size:18px}
 }
