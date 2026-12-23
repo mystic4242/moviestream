@@ -850,19 +850,23 @@ body{background:var(--bg)}
 }
 
 
-/* Static Christmas tree and presents — decorative only */
+/* Large, static Christmas tree as a site-wide background decoration */
+body{position:relative}
+.app-shell{position:relative;z-index:1}
 .winter-christmas-decor{
-  position:fixed;right:22px;bottom:22px;z-index:24;
-  display:flex;align-items:flex-end;gap:3px;
+  position:fixed;inset:0;z-index:0;display:block;overflow:hidden;
   pointer-events:none;user-select:none;
-  filter:drop-shadow(0 4px 8px rgba(0,0,0,.32));
 }
-.winter-christmas-decor .tree{font-size:46px;line-height:1}
-.winter-christmas-decor .gift{font-size:25px;line-height:1}
-.winter-christmas-decor .gift:last-child{font-size:21px}
+.winter-christmas-decor .tree{
+  position:absolute;right:clamp(-90px,2vw,34px);bottom:-.13em;
+  display:block;font-size:clamp(420px,68vw,980px);line-height:1;
+  opacity:.16;filter:drop-shadow(0 12px 35px rgba(18,73,48,.28));
+  transform-origin:bottom right;
+}
+.winter-christmas-decor .gift{display:none}
 @media(max-width:760px){
-  .winter-christmas-decor{right:9px;bottom:78px;gap:1px}
-  .winter-christmas-decor .tree{font-size:37px}
-  .winter-christmas-decor .gift{font-size:21px}
-  .winter-christmas-decor .gift:last-child{font-size:18px}
+  .winter-christmas-decor .tree{
+    right:-.16em;bottom:-.07em;
+    font-size:clamp(360px,100vw,650px);opacity:.13;
+  }
 }
