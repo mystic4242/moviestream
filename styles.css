@@ -807,3 +807,63 @@ body{background:var(--bg)}
     font-size:15px;
   }
 }
+
+
+/* Christmas 2026 homepage skin — visual-only; no head, SEO, routing or app logic changes */
+:root{
+  --ms-xmas-red:#a8323d;
+  --ms-xmas-red-bright:#c94a52;
+  --ms-xmas-gold:#d7bd83;
+  --ms-xmas-evergreen:#183b31;
+}
+.hero{
+  border-color:rgba(215,189,131,.28);
+  box-shadow:0 16px 48px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.025);
+}
+.hero:after{
+  content:"CHRISTMAS EDITION  •  2026";
+  position:absolute;
+  top:18px;right:20px;z-index:2;
+  padding:8px 12px;
+  border:1px solid rgba(215,189,131,.42);
+  border-radius:3px;
+  color:#f0dfb9;
+  background:rgba(16,28,24,.72);
+  font:700 9px/1 Manrope,sans-serif;
+  letter-spacing:1.6px;
+  pointer-events:none;
+}
+.hero .eyebrow{color:#e0c58d}
+.hero .primary-button{
+  background:var(--ms-xmas-red);
+  color:#fff8f3;
+}
+.hero .primary-button:hover{background:var(--ms-xmas-red-bright)}
+.hero .secondary-button{
+  border-color:rgba(215,189,131,.36);
+  background:rgba(20,35,29,.78);
+}
+.winter-collection-section{
+  padding:18px 18px 15px;
+  margin:0 0 34px;
+  border:1px solid rgba(215,189,131,.2);
+  border-radius:15px;
+  background:linear-gradient(115deg,rgba(96,31,39,.19),rgba(24,59,49,.24) 54%,rgba(15,24,21,.1));
+}
+.winter-collection-section .eyebrow{color:#d9bd83}
+.winter-collection-section .section-heading h2 i{background:#a8323d}
+.winter-collection-section .poster-image{
+  border-color:rgba(215,189,131,.2);
+  box-shadow:0 9px 25px rgba(0,0,0,.28);
+}
+.section-heading h2 i{background:#a8323d}
+.text-link:hover{color:#e4c98f}
+.winter-static-flakes{color:rgba(241,232,211,.55)}
+.winter-snowbank{background:#e8e4dc}
+@media(max-width:760px){
+  .hero:after{top:12px;right:12px;padding:7px 9px;font-size:8px;letter-spacing:1.1px}
+  .winter-collection-section{padding:14px 12px 12px;border-radius:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero,.hero *,.poster-card,.poster-image{transition:none!important}
+}
