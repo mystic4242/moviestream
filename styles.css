@@ -850,23 +850,16 @@ body{background:var(--bg)}
 }
 
 
-/* Large, static Christmas tree as a site-wide background decoration */
+/* Large transparent Christmas tree background */
 body{position:relative}
 .app-shell{position:relative;z-index:1}
-.winter-christmas-decor{
-  position:fixed;inset:0;z-index:0;display:block;overflow:hidden;
-  pointer-events:none;user-select:none;
+.winter-christmas-decor{display:none!important}
+body:before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;user-select:none;
+  background-image:url("/christmas-tree.png");background-repeat:no-repeat;
+  background-position:right bottom;background-size:auto 94vh;
+  opacity:.22;
 }
-.winter-christmas-decor .tree{
-  position:absolute;right:clamp(-90px,2vw,34px);bottom:-.13em;
-  display:block;font-size:clamp(420px,68vw,980px);line-height:1;
-  opacity:.16;filter:drop-shadow(0 12px 35px rgba(18,73,48,.28));
-  transform-origin:bottom right;
-}
-.winter-christmas-decor .gift{display:none}
 @media(max-width:760px){
-  .winter-christmas-decor .tree{
-    right:-.16em;bottom:-.07em;
-    font-size:clamp(360px,100vw,650px);opacity:.13;
-  }
+  body:before{background-position:center bottom 62px;background-size:auto 70vh;opacity:.17}
 }
