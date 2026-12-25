@@ -7,7 +7,7 @@
   root.id = 'ms-xmas-intro';
   root.setAttribute('role','dialog');
   root.setAttribute('aria-label','MovieStream Christmas celebration');
-  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div><div class="ms-xmas-audio-prompt" role="dialog" aria-label="Christmas music"><div class="ms-xmas-audio-card"><div class="ms-xmas-audio-note">♪</div><strong>Turn on the Christmas music?</strong><span>Make the celebration a little more festive.</span><small>Music: Jingle Bells — Kevin MacLeod (CC BY 3.0)</small><div class="ms-xmas-audio-actions"><button class="ms-xmas-audio-enable" type="button">♪ Turn sound on</button><button class="ms-xmas-audio-silent" type="button">Continue silently</button></div></div></div>';
+  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div><div class="ms-xmas-audio-prompt" role="dialog" aria-label="Christmas music"><div class="ms-xmas-audio-card"><button class="ms-xmas-audio-close" type="button" aria-label="Close music popup">×</button><div class="ms-xmas-audio-note">♪</div><strong>Turn on the Christmas music?</strong><span>Make the celebration a little more festive.</span><small>Music: Jingle Bells — Kevin MacLeod (CC BY 3.0)</small><div class="ms-xmas-audio-actions"><button class="ms-xmas-audio-enable" type="button">♪ Turn sound on</button><button class="ms-xmas-audio-silent" type="button">Continue silently</button></div></div></div>';
   document.body.appendChild(root);
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d',{alpha:false});
@@ -80,6 +80,7 @@
   const audioPrompt=root.querySelector('.ms-xmas-audio-prompt');
   const enableSoundButton=root.querySelector('.ms-xmas-audio-enable');
   const silentButton=root.querySelector('.ms-xmas-audio-silent');
+  const audioCloseButton=root.querySelector('.ms-xmas-audio-close');
   // Recorded Jingle Bells arrangement by Kevin MacLeod, CC BY 3.0.
   // Audio playback starts only after the visitor taps the sound button.
   const song=new Audio('https://upload.wikimedia.org/wikipedia/commons/4/4d/Jingle_Bells_%28ISRC_USUAN1100187%29.mp3');
@@ -97,7 +98,9 @@
     }
   }
   enableSoundButton.addEventListener('click',enableSound);
-  silentButton.addEventListener('click',()=>audioPrompt.classList.add('is-hidden'));
+  const dismissAudioPrompt=()=>audioPrompt.classList.add('is-hidden');
+  silentButton.addEventListener('click',dismissAudioPrompt);
+  audioCloseButton.addEventListener('click',dismissAudioPrompt);
   function stopSound(){
     audioOn=false;
     song.pause();
