@@ -1,17 +1,16 @@
 (() => {
   'use strict';
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let firstVisit = true;
-  try { firstVisit = localStorage.getItem('ms-xmas-2026-visited') !== '1'; localStorage.setItem('ms-xmas-2026-visited','1'); } catch {}
+  try { localStorage.setItem('ms-xmas-2026-visited','1'); } catch {}
   const root = document.createElement('section');
   root.id = 'ms-xmas-intro';
   root.setAttribute('role','dialog');
   root.setAttribute('aria-label','MovieStream Christmas celebration');
-  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div><div class="ms-xmas-audio-prompt" role="dialog" aria-label="Christmas music"><div class="ms-xmas-audio-card"><button class="ms-xmas-audio-close" type="button" aria-label="Close music popup">×</button><div class="ms-xmas-audio-note">♪</div><strong>Turn on the Christmas music?</strong><span>Make the celebration a little more festive.</span><small>Music: Jingle Bells — Kevin MacLeod (CC BY 3.0)</small><div class="ms-xmas-audio-actions"><button class="ms-xmas-audio-enable" type="button">♪ Turn sound on</button><button class="ms-xmas-audio-silent" type="button">Continue silently</button></div></div></div>';
+  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div><div class="ms-xmas-audio-prompt" role="dialog" aria-label="Christmas music"><div class="ms-xmas-audio-card"><button class="ms-xmas-audio-close" type="button" aria-label="Close music popup">×</button><div class="ms-xmas-audio-note">♪</div><strong>Turn on the Christmas music?</strong><span>Make the celebration a little more festive.</span><small>Music: Jingle Bells — Kevin MacLeod (CC BY 3.0)</small><div class="ms-xmas-audio-actions"><button class="ms-xmas-audio-enable" type="button">♪ Turn sound on</button><button class="ms-xmas-audio-silent" type="button">Continue silently</button></div></div></div>';
   document.body.appendChild(root);
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d',{alpha:false});
-  const count = root.querySelector('.ms-xmas-count');
+  const count = null;
   const message = root.querySelector('.ms-xmas-message');
   let width=0,height=0,dpr=1,raf=0,closed=false,treeMode=false,audioCtx=null,audioTimer=null,audioStep=0,audioOn=false;
   const colors=['#f4f6f8','#c9d4df','#d8b86d','#b83c49','#2e8a65','#9db8ce'];
@@ -43,7 +42,7 @@
     if(closed)return;
     ctx.fillStyle='rgba(3,5,7,.24)';ctx.fillRect(0,0,width,height);
     const elapsed=performance.now()-started;
-    const assemble=Math.max(0,Math.min(1,(elapsed-(firstVisit?10000:0))/3300));
+    const assemble=Math.max(0,Math.min(1,elapsed/3300));
     treeMode=assemble>0;
     const ease=assemble*assemble*(3-2*assemble);
     const rotation=elapsed*.00042;
@@ -123,26 +122,7 @@
   root.querySelector('.ms-xmas-close').addEventListener('click',close);
   const started=performance.now();
   resize();window.addEventListener('resize',resize,{passive:true});draw();
-  let n=10;
-  if(!firstVisit){
-    count.style.display='none';
-    window.setTimeout(()=>message.classList.add('show'),4200);
-    window.setTimeout(close,17700);
-  }
-  const tick=()=>{
-    if(closed)return;
-    n--;
-    if(n>0){
-      count.classList.remove('ms-xmas-count');void count.offsetWidth;
-      count.textContent=String(n);count.classList.add('ms-xmas-count');
-      if(firstVisit)window.setTimeout(tick,1000);
-    }else{
-      count.style.opacity='0';count.style.transition='opacity .35s ease';
-      window.setTimeout(()=>message.classList.add('show'),1500);
-      window.setTimeout(close,17700);
-    }
-  };
-  window.setTimeout(tick,1000);
-  if(firstVisit)window.setTimeout(()=>{if(!closed)message.classList.add('show')},14000);
+  window.setTimeout(()=>message.classList.add('show'),4200);
+  window.setTimeout(close,17700);
   window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);stopSound();window.removeEventListener('resize',resize)});
 })();
