@@ -6,13 +6,13 @@
   root.id = 'ms-xmas-intro';
   root.setAttribute('role','dialog');
   root.setAttribute('aria-label','MovieStream Christmas celebration');
-  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry<br>Christmas</strong><span>Discover • Watch • Celebrate</span></div>';
+  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-sound" type="button" aria-label="Enable Christmas music" aria-pressed="false">♪ SOUND OFF</button><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry<br>Christmas</strong><span>Discover • Watch • Celebrate</span></div>';
   document.body.appendChild(root);
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d',{alpha:false});
   const count = root.querySelector('.ms-xmas-count');
   const message = root.querySelector('.ms-xmas-message');
-  let width=0,height=0,dpr=1,frame=0,raf=0,closed=false,treeMode=false;
+  let width=0,height=0,dpr=1,raf=0,closed=false,treeMode=false,audioCtx=null,audioTimer=null,audioStep=0,audioOn=false;
   const colors=['#f4f6f8','#c9d4df','#d8b86d','#b83c49','#2e8a65','#9db8ce'];
   const particles=[];
   const random=(a,b)=>a+Math.random()*(b-a);
@@ -76,8 +76,54 @@
     }
     raf=requestAnimationFrame(draw);
   }
+  const soundButton=root.querySelector('.ms-xmas-sound');
+  const melody=[659.25,783.99,880,783.99,698.46,659.25,587.33,523.25,587.33,659.25,698.46,659.25,587.33,523.25,493.88,523.25,659.25,783.99,880,1046.5,987.77,880,783.99,698.46,659.25,587.33,523.25,587.33,659.25,523.25,587.33,659.25];
+  function bell(freq,when,duration,volume){
+    if(!audioCtx)return;
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(freq,when);
+    gain.gain.setValueAtTime(.0001,when);
+    gain.gain.exponentialRampToValueAtTime(volume,when+.025);
+    gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+    osc.connect(gain);gain.connect(audioCtx.destination);
+    osc.start(when);osc.stop(when+duration+.03);
+  }
+  function playStep(){
+    if(!audioOn||!audioCtx||audioCtx.state!=='running')return;
+    const now=audioCtx.currentTime+.015;
+    const note=melody[audioStep%melody.length];
+    bell(note,now,.48,.12);
+    if(audioStep%4===0)bell(note/2,now,.8,.045);
+    audioStep++;
+  }
+  async function toggleSound(){
+    try{
+      if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(audioOn){
+        audioOn=false;window.clearInterval(audioTimer);audioTimer=null;
+        await audioCtx.suspend();
+        soundButton.textContent='♪ SOUND OFF';
+        soundButton.setAttribute('aria-label','Enable Christmas music');
+        soundButton.setAttribute('aria-pressed','false');
+      }else{
+        await audioCtx.resume();audioOn=true;playStep();
+        audioTimer=window.setInterval(playStep,360);
+        soundButton.textContent='♪ SOUND ON';
+        soundButton.setAttribute('aria-label','Mute Christmas music');
+        soundButton.setAttribute('aria-pressed','true');
+      }
+    }catch(error){
+      soundButton.textContent='♪ AUDIO UNAVAILABLE';
+      soundButton.disabled=true;
+    }
+  }
+  soundButton.addEventListener('click',toggleSound);
+  function stopSound(){
+    audioOn=false;window.clearInterval(audioTimer);audioTimer=null;
+    if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
+  }
   function close(){
-    if(closed)return;closed=true;cancelAnimationFrame(raf);
+    if(closed)return;closed=true;cancelAnimationFrame(raf);stopSound();
     try{sessionStorage.setItem('ms-xmas-2026-seen','1')}catch{}
     root.classList.add('is-out');
     window.setTimeout(()=>root.remove(),950);
@@ -101,5 +147,5 @@
   };
   window.setTimeout(tick,1000);
   window.setTimeout(()=>{if(!closed)message.classList.add('show')},14000);
-  window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);window.removeEventListener('resize',resize)});
+  window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);stopSound();window.removeEventListener('resize',resize)});
 })();
