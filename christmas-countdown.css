@@ -13,3 +13,7 @@
 @keyframes ms-xmas-pop{0%{opacity:0;transform:scale(.72)}55%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
 @media(max-width:600px){.ms-xmas-message{bottom:13vh}.ms-xmas-brand{font-size:9px}}
 @media(prefers-reduced-motion:reduce){#ms-xmas-intro,#ms-xmas-intro *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.ms-xmas-sound{position:absolute;top:max(27px,env(safe-area-inset-top));right:72px;z-index:3;min-height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.86);font:700 9px/1 Manrope,system-ui,sans-serif;letter-spacing:1.2px;cursor:pointer}
+.ms-xmas-sound:disabled{opacity:.5;cursor:default}
+@media(max-width:380px){.ms-xmas-sound{right:66px;padding:0 8px;font-size:8px}}
