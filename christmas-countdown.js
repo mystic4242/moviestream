@@ -33,8 +33,10 @@
       const y=random(0,height),x=random(0,width);
       const tier=random(0,1),targetY=top+tier*treeH;
       const spread=(tier*.5+.045)*treeW;
-      const targetX=cx+random(-spread,spread);
-      particles.push({x,y,vx:random(-.2,.2),vy:random(-.3,.3),r:random(1,3.2),a:random(.25,.9),color:colors[Math.floor(Math.random()*colors.length)],tx:targetX,ty:targetY,phase:random(0,Math.PI*2),seed:Math.random()});
+      let localX=random(-spread,spread),localZ=random(-spread,spread);
+      const radius=Math.hypot(localX,localZ);
+      if(radius>spread){localX*=spread/radius;localZ*=spread/radius;}
+      particles.push({x,y,vx:random(-.2,.2),vy:random(-.3,.3),r:random(1,3.2),a:random(.25,.9),color:colors[Math.floor(Math.random()*colors.length)],tx:cx+localX,tz:localZ,ty:targetY,phase:random(0,Math.PI*2),seed:Math.random()});
     }
   }
   function draw(){
@@ -44,10 +46,13 @@
     const assemble=Math.max(0,Math.min(1,(elapsed-(firstVisit?10000:0))/3300));
     treeMode=assemble>0;
     const ease=assemble*assemble*(3-2*assemble);
+    const rotation=elapsed*.00042;
+    const cos=Math.cos(rotation),sin=Math.sin(rotation);
     for(const p of particles){
       const drift=Math.sin(elapsed*.0006+p.phase)*.5;
       if(treeMode){
-        const tx=p.tx+drift;
+        const rotatedX=width/2+(p.tx-width/2)*cos+p.tz*sin;
+        const tx=rotatedX+drift;
         p.x+=(tx-p.x)*(.012+ease*.065);
         p.y+=(p.ty-p.y)*(.012+ease*.065);
       }else{
