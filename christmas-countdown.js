@@ -84,11 +84,14 @@
   // Recorded Jingle Bells arrangement by Kevin MacLeod, CC BY 3.0.
   // Audio playback starts only after the visitor taps the sound button.
   const song=new Audio('https://upload.wikimedia.org/wikipedia/commons/4/4d/Jingle_Bells_%28ISRC_USUAN1100187%29.mp3');
-  song.preload='none';
+  song.preload='auto';
   song.loop=true;
+  song.load();
   song.volume=.68;
   async function enableSound(){
     try{
+      enableSoundButton.textContent='Loading music…';
+      enableSoundButton.disabled=true;
       await song.play();
       audioOn=true;
       audioPrompt.classList.add('is-hidden');
