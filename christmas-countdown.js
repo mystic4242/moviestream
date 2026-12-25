@@ -7,7 +7,7 @@
   root.id = 'ms-xmas-intro';
   root.setAttribute('role','dialog');
   root.setAttribute('aria-label','MovieStream Christmas celebration');
-  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div><div class="ms-xmas-audio-prompt" role="dialog" aria-label="Christmas music"><div class="ms-xmas-audio-card"><div class="ms-xmas-audio-note">♪</div><strong>Turn on the Christmas music?</strong><span>Make the celebration a little more festive.</span><div class="ms-xmas-audio-actions"><button class="ms-xmas-audio-enable" type="button">♪ Turn sound on</button><button class="ms-xmas-audio-silent" type="button">Continue silently</button></div></div></div>';
+  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div><div class="ms-xmas-audio-prompt" role="dialog" aria-label="Christmas music"><div class="ms-xmas-audio-card"><div class="ms-xmas-audio-note">♪</div><strong>Turn on the Christmas music?</strong><span>Make the celebration a little more festive.</span><small>Music: Jingle Bells — Kevin MacLeod (CC BY 3.0)</small><div class="ms-xmas-audio-actions"><button class="ms-xmas-audio-enable" type="button">♪ Turn sound on</button><button class="ms-xmas-audio-silent" type="button">Continue silently</button></div></div></div>';
   document.body.appendChild(root);
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d',{alpha:false});
@@ -80,31 +80,16 @@
   const audioPrompt=root.querySelector('.ms-xmas-audio-prompt');
   const enableSoundButton=root.querySelector('.ms-xmas-audio-enable');
   const silentButton=root.querySelector('.ms-xmas-audio-silent');
-  // Public-domain Jingle Bells chorus, played as an original synthesized bell arrangement in C major.
-  const melody=[329.63,329.63,329.63,329.63,329.63,329.63,329.63,392.00,261.63,293.66,329.63,349.23,349.23,349.23,349.23,349.23,329.63,329.63,329.63,329.63,293.66,293.66,329.63,293.66,392.00];
-  function bell(freq,when,duration,volume){
-    if(!audioCtx)return;
-    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
-    osc.type='sine';osc.frequency.setValueAtTime(freq,when);
-    gain.gain.setValueAtTime(.0001,when);
-    gain.gain.exponentialRampToValueAtTime(volume,when+.025);
-    gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
-    osc.connect(gain);gain.connect(audioCtx.destination);
-    osc.start(when);osc.stop(when+duration+.03);
-  }
-  function playStep(){
-    if(!audioOn||!audioCtx||audioCtx.state!=='running')return;
-    const now=audioCtx.currentTime+.015;
-    const note=melody[audioStep%melody.length];
-    bell(note,now,.48,.12);
-    if(audioStep%4===0)bell(note/2,now,.8,.045);
-    audioStep++;
-  }
+  // Recorded Jingle Bells arrangement by Kevin MacLeod, CC BY 3.0.
+  // Audio playback starts only after the visitor taps the sound button.
+  const song=new Audio('https://upload.wikimedia.org/wikipedia/commons/4/4d/Jingle_Bells_%28ISRC_USUAN1100187%29.mp3');
+  song.preload='none';
+  song.loop=true;
+  song.volume=.68;
   async function enableSound(){
     try{
-      audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-      await audioCtx.resume();audioOn=true;playStep();
-      audioTimer=window.setInterval(playStep,330);
+      await song.play();
+      audioOn=true;
       audioPrompt.classList.add('is-hidden');
     }catch(error){
       enableSoundButton.textContent='Audio unavailable';
@@ -112,10 +97,11 @@
     }
   }
   enableSoundButton.addEventListener('click',enableSound);
-  silentButton.addEventListener('click',()=>{audioPrompt.hidden=true});
+  silentButton.addEventListener('click',()=>audioPrompt.classList.add('is-hidden'));
   function stopSound(){
-    audioOn=false;window.clearInterval(audioTimer);audioTimer=null;
-    if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
+    audioOn=false;
+    song.pause();
+    song.currentTime=0;
   }
   function close(){
     if(closed)return;closed=true;cancelAnimationFrame(raf);stopSound();
