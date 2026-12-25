@@ -7,7 +7,7 @@
   root.id = 'ms-xmas-intro';
   root.setAttribute('role','dialog');
   root.setAttribute('aria-label','MovieStream Christmas celebration');
-  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div><div class="ms-xmas-audio-prompt" role="dialog" aria-label="Christmas music"><div class="ms-xmas-audio-card"><div class="ms-xmas-audio-note">♪</div><strong>Turn on the Christmas music?</strong><span>Make the celebration a little more festive.</span><div class="ms-xmas-audio-actions"><button class="ms-xmas-audio-enable" type="button">♪ Turn sound on</button><button class="ms-xmas-audio-silent" type="button">Continue silently</button></div></div></div>';
+  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div><div class="ms-xmas-audio-prompt" role="dialog" aria-label="Christmas music"><p>Turn on the Christmas music?</p><button class="ms-xmas-audio-enable" type="button">Turn sound on</button> <button class="ms-xmas-audio-silent" type="button">Continue silently</button></div>';
   document.body.appendChild(root);
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d',{alpha:false});
@@ -105,14 +105,14 @@
       audioCtx=new (window.AudioContext||window.webkitAudioContext)();
       await audioCtx.resume();audioOn=true;playStep();
       audioTimer=window.setInterval(playStep,330);
-      audioPrompt.classList.add('is-hidden');
+      audioPrompt.hidden=true;
     }catch(error){
       enableSoundButton.textContent='Audio unavailable';
       enableSoundButton.disabled=true;
     }
   }
   enableSoundButton.addEventListener('click',enableSound);
-  silentButton.addEventListener('click',()=>audioPrompt.classList.add('is-hidden'));
+  silentButton.addEventListener('click',()=>{audioPrompt.hidden=true});
   function stopSound(){
     audioOn=false;window.clearInterval(audioTimer);audioTimer=null;
     if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
