@@ -1,0 +1,15 @@
+#ms-xmas-intro{position:fixed;inset:0;z-index:100000;background:#030507;color:#fff;display:grid;place-items:center;overflow:hidden;isolation:isolate;opacity:1;transition:opacity .9s ease}
+#ms-xmas-intro[hidden]{display:none}
+#ms-xmas-intro.is-out{opacity:0;pointer-events:none}
+#ms-xmas-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.ms-xmas-count{font:800 clamp(116px,28vw,240px)/1 Manrope,system-ui,sans-serif;letter-spacing:-.09em;text-shadow:0 0 35px rgba(255,255,255,.12);opacity:0;transform:scale(.72);animation:ms-xmas-pop .72s cubic-bezier(.18,.8,.25,1) forwards}
+.ms-xmas-count.is-final{color:#f5f7f6}
+.ms-xmas-message{position:absolute;left:0;right:0;bottom:clamp(80px,13vh,140px);text-align:center;opacity:0;transform:translateY(18px);transition:opacity 1s ease,transform 1s ease}
+.ms-xmas-message.show{opacity:1;transform:translateY(0)}
+.ms-xmas-message strong{display:block;font:800 clamp(30px,7vw,54px)/1.05 Manrope,system-ui,sans-serif;letter-spacing:-1.7px}
+.ms-xmas-message span{display:block;margin-top:14px;color:rgba(232,239,245,.62);font:500 10px/1.4 Manrope,system-ui,sans-serif;letter-spacing:3px;text-transform:uppercase}
+.ms-xmas-close{position:absolute;top:max(22px,env(safe-area-inset-top));right:20px;z-index:3;width:40px;height:40px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(255,255,255,.07);color:#fff;font:300 25px/1 system-ui;cursor:pointer}
+.ms-xmas-brand{position:absolute;top:max(27px,env(safe-area-inset-top));left:22px;color:rgba(255,255,255,.56);font:800 11px Manrope,system-ui,sans-serif;letter-spacing:2px}
+@keyframes ms-xmas-pop{0%{opacity:0;transform:scale(.72)}55%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
+@media(max-width:600px){.ms-xmas-message{bottom:13vh}.ms-xmas-brand{font-size:9px}}
+@media(prefers-reduced-motion:reduce){#ms-xmas-intro,#ms-xmas-intro *{animation-duration:.01ms!important;transition-duration:.01ms!important}}
