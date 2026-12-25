@@ -6,7 +6,7 @@
   root.id = 'ms-xmas-intro';
   root.setAttribute('role','dialog');
   root.setAttribute('aria-label','MovieStream Christmas celebration');
-  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-sound" type="button" aria-label="Enable Christmas music" aria-pressed="false">♪ SOUND OFF</button><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry<br>Christmas</strong><span>Discover • Watch • Celebrate</span></div>';
+  root.innerHTML = '<canvas id="ms-xmas-canvas" aria-hidden="true"></canvas><div class="ms-xmas-brand">MOVIESTREAM</div><button class="ms-xmas-sound" type="button" aria-label="Enable Christmas music" aria-pressed="false">♪ SOUND OFF</button><button class="ms-xmas-close" type="button" aria-label="Skip Christmas intro">×</button><div class="ms-xmas-count" aria-live="off">10</div><div class="ms-xmas-message"><strong>Merry Christmas</strong><span>Thanks for spending it at MovieStream</span></div>';
   document.body.appendChild(root);
   const canvas = root.querySelector('canvas');
   const ctx = canvas.getContext('2d',{alpha:false});
@@ -27,7 +27,7 @@
   function makeParticles(){
     particles.length=0;
     const amount=Math.min(850,Math.max(360,Math.round(width*height/1050)));
-    const cx=width/2,top=height*.13,base=height*.79,treeH=base-top,treeW=Math.min(width*.62,treeH*.72);
+    const cx=width/2,top=height*.07,base=height*.92,treeH=base-top,treeW=Math.min(width*.88,treeH*.78);
     for(let i=0;i<amount;i++){
       const y=random(0,height),x=random(0,width);
       const tier=random(0,1),targetY=top+tier*treeH;
@@ -62,7 +62,7 @@
     }
     ctx.globalAlpha=1;
     if(treeMode){
-      const cx=width/2,top=height*.13;
+      const cx=width/2,top=height*.07;
       ctx.save();ctx.translate(cx,top-18);
       ctx.fillStyle='#f4e6b5';ctx.shadowColor='#e9d38c';ctx.shadowBlur=24;
       ctx.font='36px system-ui';ctx.textAlign='center';ctx.fillText('★',0,0);ctx.restore();
