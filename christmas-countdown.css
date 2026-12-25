@@ -17,14 +17,4 @@
 .ms-xmas-sound{position:absolute;top:max(27px,env(safe-area-inset-top));right:72px;z-index:3;min-height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.07);color:rgba(255,255,255,.86);font:700 9px/1 Manrope,system-ui,sans-serif;letter-spacing:1.2px;cursor:pointer}
 .ms-xmas-sound:disabled{opacity:.5;cursor:default}
 @media(max-width:380px){.ms-xmas-sound{right:66px;padding:0 8px;font-size:8px}}
-
-.ms-xmas-audio-prompt{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.42);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);opacity:1;transition:opacity .35s ease}
-.ms-xmas-audio-prompt.is-hidden{opacity:0;pointer-events:none}
-.ms-xmas-audio-card{width:min(360px,100%);padding:28px 22px 22px;text-align:center;background:rgba(14,18,21,.94);border:1px solid rgba(255,255,255,.16);box-shadow:0 20px 70px rgba(0,0,0,.48);color:#fff}
-.ms-xmas-audio-note{width:42px;height:42px;margin:0 auto 16px;display:grid;place-items:center;border:1px solid rgba(218,228,232,.35);border-radius:50%;color:#e8d49a;font-size:21px}
-.ms-xmas-audio-card strong{display:block;font:700 19px/1.3 Manrope,system-ui,sans-serif}
-.ms-xmas-audio-card>span{display:block;margin:9px 0 21px;color:rgba(235,240,244,.68);font:400 13px/1.5 Manrope,system-ui,sans-serif}
-.ms-xmas-audio-actions{display:grid;gap:10px}
-.ms-xmas-audio-actions button{min-height:44px;padding:0 16px;font:700 12px Manrope,system-ui,sans-serif;cursor:pointer}
-.ms-xmas-audio-enable{border:1px solid #d8c58e;background:#d8c58e;color:#151515}
-.ms-xmas-audio-silent{border:1px solid rgba(255,255,255,.18);background:transparent;color:rgba(255,255,255,.78)}
+ 
