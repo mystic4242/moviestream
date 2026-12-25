@@ -77,7 +77,8 @@
     raf=requestAnimationFrame(draw);
   }
   const soundButton=root.querySelector('.ms-xmas-sound');
-  const melody=[659.25,783.99,880,783.99,698.46,659.25,587.33,523.25,587.33,659.25,698.46,659.25,587.33,523.25,493.88,523.25,659.25,783.99,880,1046.5,987.77,880,783.99,698.46,659.25,587.33,523.25,587.33,659.25,523.25,587.33,659.25];
+  // Public-domain Jingle Bells chorus, played as an original synthesized bell arrangement in C major.
+  const melody=[329.63,329.63,329.63,329.63,329.63,329.63,329.63,392.00,261.63,293.66,329.63,349.23,349.23,349.23,349.23,349.23,329.63,329.63,329.63,329.63,293.66,293.66,329.63,293.66,392.00];
   function bell(freq,when,duration,volume){
     if(!audioCtx)return;
     const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
@@ -107,7 +108,7 @@
         soundButton.setAttribute('aria-pressed','false');
       }else{
         await audioCtx.resume();audioOn=true;playStep();
-        audioTimer=window.setInterval(playStep,360);
+        audioTimer=window.setInterval(playStep,330);
         soundButton.textContent='♪ SOUND ON';
         soundButton.setAttribute('aria-label','Mute Christmas music');
         soundButton.setAttribute('aria-pressed','true');
