@@ -2,7 +2,7 @@ const ORIGIN = "https://affiliate.movie-stream.site";
 const ADMIN_ORIGIN = "https://admin.movie-stream.site";
 const COOKIE = "__Host-ms_affiliate";
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
-const WINDOW_SECONDS = 12 * 60 * 60;
+const WINDOW_SECONDS = 6 * 60 * 60;
 const RATES = { "NG:Android": 40, "OTHER:Android": 80, "NG:iOS": 52, "OTHER:iOS": 100 };
 const MIN_WITHDRAWAL_KOBO = 100000;
 
