@@ -18,7 +18,7 @@
     const now = Date.now();
     if (document.visibilityState === "visible" && document.hasFocus()) visibleMs += Math.max(0, now - lastTick);
     lastTick = now;
-    if (!completed && visitId && visibleMs >= 60000) {
+    if (!completed && visitId && visibleMs >= 30000) {
       completed = true;
       fetch("/api/affiliate/track", {
         method: "POST", credentials: "same-origin",
