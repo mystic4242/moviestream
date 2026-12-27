@@ -68,7 +68,7 @@ export default {
       if (url.pathname.startsWith("/api/affiliate/")) return handleAffiliateRequest(request, env);
       if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
       if (!env.ASSETS) return json({ error: "Static assets unavailable" }, 404);
-      const assetPath = url.pathname === "/" || url.pathname === "/affiliate/" || url.pathname === "/affiliate" ? "/affiliate/index.html" : (url.pathname.startsWith("/affiliate/") ? url.pathname : "/affiliate" + url.pathname);
+      const assetPath = url.pathname === "/" || url.pathname === "/affiliate/" || url.pathname === "/affiliate" ? "/affiliate/" : (url.pathname.startsWith("/affiliate/") ? url.pathname : "/affiliate" + url.pathname);
       const asset = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
       const headers = securityHeaders(new Headers(asset.headers), true);
       headers.set("Cache-Control", "private, no-store");
