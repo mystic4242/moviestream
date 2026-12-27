@@ -239,7 +239,7 @@ async function affiliateAdminApi(request, env, path, adminSession) {
     return reply({ summary: { ...summary, earningsKobo: Number(earned?.total || 0), rewardedVisits: Number(rewarded?.total || 0) }, affiliates: affiliates.results || [], payouts: payouts.results || [] });
   }
   if (request.method === "POST" && path === "/api/affiliate/admin/invites") {
-    const code = "MS-" + hex(crypto.getRandomValues(new Uint8Array(18))).toUpperCase();
+    const code = "MS" + hex(crypto.getRandomValues(new Uint8Array(9))).toUpperCase();
     const codeHash = await digest(cleanCode(code));
     const now = Math.floor(Date.now()/1000);
     try {
