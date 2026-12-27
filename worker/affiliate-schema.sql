@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS affiliates (
   password_hash TEXT NOT NULL,
   ref_code TEXT NOT NULL UNIQUE,
   status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','active','suspended','banned')),
+  terms_accepted_at INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
