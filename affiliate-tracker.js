@@ -7,7 +7,7 @@
   if (incoming.length >= 6) write(COOKIE, incoming, 30 * 86400);
   const code = decodeURIComponent(read(COOKIE));
   if (!/^[A-Z0-9]{6,20}$/.test(code)) return;
-  const platform = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? "iOS" : /Android/i.test(navigator.userAgent) ? "Android" : "Other";
+  const platform = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iOS" : /Android/i.test(navigator.userAgent) ? "Android" : "Other";
   if (navigator.webdriver || document.visibilityState === "prerender") return;
   fetch("/api/affiliate/track", {
     method: "POST", credentials: "same-origin", keepalive: true,
