@@ -7,6 +7,10 @@ compatibility_date = "2026-12-01"
 binding = "MS_ADMIN_DB"
 database_id = "492f13ce-87ff-477b-b2c5-b38f90d1473c"
 
+[[previews.d1_databases]]
+binding = "MS_ADMIN_DB"
+database_id = "0dcb38ed-5c16-454d-8b98-4a280d25d717"
+
 [assets]
 directory = "."
 binding = "ASSETS"
