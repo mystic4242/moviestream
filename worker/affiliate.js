@@ -98,11 +98,21 @@ async function payoutDecrypt(value, env) {
 async function requireOrigin(request, origin) {
   return request.headers.get("Origin") === origin;
 }
+async function rateLimited(db, request, email, scope, limit) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const bucket = await digest(scope + "|" + email + "|" + ip);
+  const now = Math.floor(Date.now() / 1000);
+  await db.prepare("INSERT INTO affiliate_rate_limits (bucket,attempts,window_started_at,blocked_until) VALUES (?,1,?,0) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN window_started_at<? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<? THEN excluded.window_started_at ELSE window_started_at END,blocked_until=CASE WHEN window_started_at<? THEN 0 WHEN attempts+1>=? THEN ? ELSE blocked_until END")
+    .bind(bucket, now, now-900, now-900, now-900, limit, now+900).run();
+  const row = await db.prepare("SELECT attempts,blocked_until FROM affiliate_rate_limits WHERE bucket=?").bind(bucket).first();
+  return !!(row && (row.blocked_until > now || row.attempts > limit));
+}
 async function register(request, env) {
   const db = dbOf(env); if (!db) return reply({ error: "Database unavailable." }, 503);
   let data; try { data = await bodyOf(request); } catch (_) { return reply({ error: "Invalid request." }, 400); }
   const email = cleanEmail(data.email), password = String(data.password || "");
   if (!validEmail(email) || password.length < 10 || password.length > 128) return reply({ error: "Enter a valid email and a password between 10 and 128 characters." }, 400);
+  if (await rateLimited(db, request, email, "register", 5)) return reply({ error: "Too many registration attempts. Try again in 15 minutes." }, 429);
   const existing = await db.prepare("SELECT id FROM affiliates WHERE email=?").bind(email).first();
   if (existing) return reply({ error: "An account with this email already exists." }, 409);
   const salt = token(16), passwordHashValue = await hashPassword(password, salt);
@@ -123,6 +133,7 @@ async function login(request, env) {
   try { data = await bodyOf(request); } catch (_) { return reply({ error: "Invalid request." }, 400); }
   const email = cleanEmail(data.email), password = String(data.password || "");
   if (!validEmail(email) || password.length > 128) return reply({ error: "Email or password is incorrect." }, 401);
+  if (await rateLimited(db, request, email, "login", 8)) return reply({ error: "Too many login attempts. Try again in 15 minutes." }, 429);
   const row = await db.prepare("SELECT id,password_salt,password_hash,status FROM affiliates WHERE email=?").bind(email).first();
   if (!row || (await hashPassword(password, row.password_salt)) !== row.password_hash) return reply({ error: "Email or password is incorrect." }, 401);
   if (row.status === "banned") return reply({ error: "This account has been banned." }, 403);
@@ -278,7 +289,7 @@ export async function handleAffiliateTracking(request, env, host) {
   const platform = ["Android","iOS"].includes(data.platform) ? data.platform : "Other";
   const countryValue = request.headers.get("CF-IPCountry") || request.cf?.country || "XX";
   const country = /^[A-Z]{2}$/.test(countryValue) ? countryValue : "XX";
-  const rateKey = country === "NG" ? "NG:" + platform : "OTHER:" + platform;
+  const rateKey = country === "NG" ? "NG:" + platform : country !== "XX" ? "OTHER:" + platform : "";
   const amount = RATES[rateKey] || 0;
   const now = Math.floor(Date.now()/1000);
   let rewarded = 0;
