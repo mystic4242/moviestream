@@ -102,7 +102,7 @@ async function rateLimited(db, request, email, scope, limit) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const bucket = await digest(scope + "|" + email + "|" + ip);
   const now = Math.floor(Date.now() / 1000);
-  await db.prepare("INSERT INTO affiliate_rate_limits (bucket,attempts,window_started_at,blocked_until) VALUES (?,1,?,0) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN window_started_at<? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<? THEN excluded.window_started_at ELSE window_started_at END,blocked_until=CASE WHEN window_started_at<? THEN 0 WHEN attempts+1>=? THEN ? ELSE blocked_until END")
+  await db.prepare("INSERT INTO affiliate_rate_limits (bucket,attempts,window_started_at,blocked_until) VALUES (?,1,?,0) ON CONFLICT(bucket) DO UPDATE SET attempts=CASE WHEN window_started_at<? THEN 1 ELSE attempts+1 END,window_started_at=CASE WHEN window_started_at<? THEN excluded.window_started_at ELSE window_started_at END,blocked_until=CASE WHEN window_started_at<? THEN 0 WHEN attempts+1>? THEN ? ELSE blocked_until END")
     .bind(bucket, now, now-900, now-900, now-900, limit, now+900).run();
   const row = await db.prepare("SELECT attempts,blocked_until FROM affiliate_rate_limits WHERE bucket=?").bind(bucket).first();
   return !!(row && (row.blocked_until > now || row.attempts > limit));
