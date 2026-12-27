@@ -8,7 +8,7 @@ test("affiliate subdomain serves its own portal entry point", async () => {
     ASSETS: { fetch: async request => { requestedPath = new URL(request.url).pathname; return new Response("affiliate portal"); } }
   });
   assert.equal(response.status, 200);
-  assert.equal(requestedPath, "/affiliate/index.html");
+  assert.equal(requestedPath, "/affiliate/");
   assert.match(response.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
 });
 
