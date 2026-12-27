@@ -70,3 +70,11 @@ CREATE TABLE IF NOT EXISTS affiliate_audit_logs (
   details TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS affiliate_rate_limits (
+  bucket TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL,
+  window_started_at INTEGER NOT NULL,
+  blocked_until INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_affiliate_rate_limits_blocked ON affiliate_rate_limits(blocked_until);
