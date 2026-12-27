@@ -1,5 +1,6 @@
 (() => {
   const COOKIE = "ms_ref_code";
+  const VISIT_COOKIE = "ms_aff_visit";
   const read = name => document.cookie.split(";").map(x => x.trim()).find(x => x.startsWith(name + "="))?.slice(name.length + 1) || "";
   const write = (name, value, maxAge) => { document.cookie = name + "=" + encodeURIComponent(value) + "; Domain=.movie-stream.site; Path=/; Max-Age=" + maxAge + "; Secure; SameSite=Lax"; };
   const params = new URLSearchParams(location.search);
@@ -9,9 +10,12 @@
   if (!/^[A-Z0-9]{6,20}$/.test(code)) return;
   const platform = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "iOS" : /Android/i.test(navigator.userAgent) ? "Android" : "Other";
   if (navigator.webdriver || document.visibilityState === "prerender") return;
+  if (decodeURIComponent(read(VISIT_COOKIE)) === code) return;
   fetch("/api/affiliate/track", {
     method: "POST", credentials: "same-origin", keepalive: true,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code, platform })
+  }).then(response => {
+    if (response.ok) write(VISIT_COOKIE, code, 12 * 60 * 60);
   }).catch(() => {});
 })();
