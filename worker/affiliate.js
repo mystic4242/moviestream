@@ -283,6 +283,9 @@ export async function handleAffiliateTracking(request, env, host) {
   if (!code || code.length < 6) return reply({ success: false });
   const affiliate = await db.prepare("SELECT id,status FROM affiliates WHERE ref_code=?").bind(code).first();
   if (!affiliate || affiliate.status !== "active") return reply({ success: false });
+  try {
+    if (await rateLimited(db, request, code, "track", 300)) return reply({ error: "Too many referral events from this network. Try again later." }, 429);
+  } catch (_) { return reply({ error: "Referral tracking is temporarily unavailable." }, 503); }
   let device = readCookie(request, "ms_aff_device");
   const setDevice = !/^[A-Za-z0-9_-]{32,80}$/.test(device);
   if (setDevice) device = token(32);
@@ -311,7 +314,7 @@ export async function handleAffiliateTracking(request, env, host) {
         rewarded = 1;
       }
     }
-    const extra = setDevice ? { "Set-Cookie": "ms_aff_device=" + device + "; Domain=.movie-stream.site; Path=/; Max-Age=31536000; Secure; SameSite=Lax" } : {};
+    const extra = setDevice ? { "Set-Cookie": "ms_aff_device=" + device + "; Domain=.movie-stream.site; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax" } : {};
     return reply({ success: true, rewarded: !!rewarded }, 200, extra);
   } catch (_) { return reply({ error: "Could not record referral visit." }, 503); }
 }
