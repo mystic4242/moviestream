@@ -25,7 +25,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ phase: "complete", visitId })
       }).then(response => response.ok ? response.json() : null).then(result => {
-        if (result?.qualified) write(VISIT_COOKIE, code, 12 * 60 * 60);
+        if (result?.qualified) write(VISIT_COOKIE, code, 6 * 60 * 60);
       }).catch(() => { completed = false; });
     }
   };
