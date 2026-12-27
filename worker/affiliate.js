@@ -305,42 +305,53 @@ export async function handleAffiliateTracking(request, env, host) {
   if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
   const db = dbOf(env); if (!db) return reply({ error: "Tracking database unavailable." }, 503);
   let data; try { data = await bodyOf(request); } catch (_) { return reply({ error: "Invalid tracking event." }, 400); }
-  const code = cleanCode(data.code);
-  if (!code || code.length < 6) return reply({ success: false });
-  const affiliate = await db.prepare("SELECT id,status FROM affiliates WHERE ref_code=?").bind(code).first();
-  if (!affiliate || affiliate.status !== "active") return reply({ success: false });
-  try {
-    if (await rateLimited(db, request, code, "track", 300)) return reply({ error: "Too many referral events from this network. Try again later." }, 429);
-  } catch (_) { return reply({ error: "Referral tracking is temporarily unavailable." }, 503); }
-  let device = readCookie(request, "ms_aff_device");
+  const phase = data.phase === "complete" ? "complete" : "start";
+  const device = readCookie(request, "ms_aff_device");
   const setDevice = !/^[A-Za-z0-9_-]{32,80}$/.test(device);
-  if (setDevice) device = token(32);
-  const deviceHash = await digest(device);
-  const platform = ["Android","iOS"].includes(data.platform) ? data.platform : "Other";
-  const countryValue = request.headers.get("CF-IPCountry") || request.cf?.country || "XX";
-  const country = /^[A-Z]{2}$/.test(countryValue) ? countryValue : "XX";
-  const rateKey = country === "NG" ? "NG:" + platform : country !== "XX" ? "OTHER:" + platform : "";
-  const amount = RATES[rateKey] || 0;
+  const deviceToken = setDevice ? token(32) : device;
+  const deviceHash = await digest(deviceToken);
+  const extra = setDevice ? { "Set-Cookie": "ms_aff_device=" + deviceToken + "; Domain=.movie-stream.site; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax" } : {};
   const now = Math.floor(Date.now()/1000);
-  let rewarded = 0;
+
+  if (phase === "complete") {
+    const visitId = Number(data.visitId);
+    if (!Number.isSafeInteger(visitId) || visitId < 1) return reply({ success: false }, 400, extra);
+    try {
+      const click = await db.prepare("SELECT c.id,c.affiliate_id,c.country,c.platform,c.created_at,a.status FROM affiliate_clicks c JOIN affiliates a ON a.id=c.affiliate_id WHERE c.id=? AND c.device_hash=?")
+        .bind(visitId, deviceHash).first();
+      if (!click || click.status !== "active" || click.created_at > now - 60) return reply({ success: false, qualified: false }, 200, extra);
+      const rateKey = click.country === "NG" ? "NG:" + click.platform : click.country !== "XX" ? "OTHER:" + click.platform : "";
+      const amount = RATES[rateKey] || 0;
+      if (!amount) return reply({ success: true, qualified: true, rewarded: false }, 200, extra);
+      const claim = await db.prepare("INSERT INTO affiliate_device_windows (device_hash,last_rewarded_at,affiliate_id) VALUES (?,?,?) ON CONFLICT(device_hash) DO UPDATE SET last_rewarded_at=excluded.last_rewarded_at,affiliate_id=excluded.affiliate_id WHERE affiliate_device_windows.last_rewarded_at<=?")
+        .bind(deviceHash, now, click.affiliate_id, now - WINDOW_SECONDS).run();
+      if (!claim.meta?.changes) return reply({ success: true, qualified: true, rewarded: false }, 200, extra);
+      const award = await db.prepare("UPDATE affiliate_clicks SET rewarded=1 WHERE id=? AND rewarded=0 AND device_hash=?")
+        .bind(visitId, deviceHash).run();
+      if (!award.meta?.changes) return reply({ success: true, qualified: true, rewarded: false }, 200, extra);
+      await db.prepare("INSERT INTO affiliate_earnings (affiliate_id,click_id,amount_kobo,country,platform,status,created_at) VALUES (?,?,?,?,?,'approved',?)")
+        .bind(click.affiliate_id, visitId, amount, click.country, click.platform, now).run();
+      return reply({ success: true, qualified: true, rewarded: true }, 200, extra);
+    } catch (error) {
+      console.error("Affiliate visit qualification failed:", error?.message || String(error));
+      return reply({ error: "Could not qualify referral visit." }, 503, extra);
+    }
+  }
+
+  const code = cleanCode(data.code);
+  if (!code || code.length < 6) return reply({ success: false }, 200, extra);
+  const affiliate = await db.prepare("SELECT id,status FROM affiliates WHERE ref_code=?").bind(code).first();
+  if (!affiliate || affiliate.status !== "active") return reply({ success: false }, 200, extra);
   try {
+    if (await rateLimited(db, request, code, "track", 300)) return reply({ error: "Too many referral events from this network. Try again later." }, 429, extra);
+    const platform = ["Android","iOS"].includes(data.platform) ? data.platform : "Other";
+    const countryValue = request.headers.get("CF-IPCountry") || request.cf?.country || "XX";
+    const country = /^[A-Z]{2}$/.test(countryValue) ? countryValue : "XX";
     const clickResult = await db.prepare("INSERT INTO affiliate_clicks (affiliate_id,device_hash,country,platform,rewarded,created_at) VALUES (?,?,?,?,0,?)")
       .bind(affiliate.id, deviceHash, country, platform, now).run();
-    const clickId = clickResult.meta?.last_row_id || null;
-    if (amount > 0) {
-      const claim = await db.prepare("INSERT INTO affiliate_device_windows (device_hash,last_rewarded_at,affiliate_id) VALUES (?,?,?) ON CONFLICT(device_hash) DO UPDATE SET last_rewarded_at=excluded.last_rewarded_at,affiliate_id=excluded.affiliate_id WHERE affiliate_device_windows.last_rewarded_at<=?")
-        .bind(deviceHash, now, affiliate.id, now - WINDOW_SECONDS).run();
-      if (claim.meta?.changes) {
-        await db.batch([
-          db.prepare("INSERT INTO affiliate_earnings (affiliate_id,click_id,amount_kobo,country,platform,status,created_at) VALUES (?,?,?,?,?,'approved',?)")
-            .bind(affiliate.id, clickId, amount, country, platform, now),
-          db.prepare("UPDATE affiliate_clicks SET rewarded=1 WHERE id=?")
-            .bind(clickId)
-        ]);
-        rewarded = 1;
-      }
-    }
-    const extra = setDevice ? { "Set-Cookie": "ms_aff_device=" + device + "; Domain=.movie-stream.site; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax" } : {};
-    return reply({ success: true, rewarded: !!rewarded }, 200, extra);
-  } catch (_) { return reply({ error: "Could not record referral visit." }, 503); }
+    return reply({ success: true, pending: true, visitId: clickResult.meta?.last_row_id || null }, 200, extra);
+  } catch (error) {
+    console.error("Affiliate visit start failed:", error?.message || String(error));
+    return reply({ error: "Could not start referral visit." }, 503, extra);
+  }
 }
