@@ -139,7 +139,7 @@ async function register(request, env) {
       return reply({ error: "This invite code has already been used." }, 409);
     }
     return reply({ success: true, status: "pending", message: "Your account has been created. You can now sign in." }, 201);
-  } catch (_) { return reply({ error: "Registration could not be completed. Try again." }, 503); }
+  } catch (error) { console.error("Affiliate registration failed:", error?.message || String(error)); return reply({ error: "Registration could not be completed. Try again." }, 503); }
 }
 async function login(request, env) {
   const db = dbOf(env); let data;
