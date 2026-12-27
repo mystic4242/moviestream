@@ -124,7 +124,7 @@ async function register(request, env) {
   }
   const now = Math.floor(Date.now() / 1000);
   try {
-    const result = await db.prepare("undefined")
+    const result = await db.prepare("INSERT INTO affiliates (email,password_salt,password_hash,ref_code,status,terms_accepted_at,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?,?)")
       .bind(email, salt, passwordHashValue, refCode, now, now, now).run();
     return reply({ success: true, status: "pending", message: "Your application was received. Your account will be reviewed before referrals can earn rewards." }, 201);
   } catch (_) { return reply({ error: "Registration could not be completed. Try again." }, 503); }
