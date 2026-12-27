@@ -181,13 +181,11 @@ async function requestWithdrawal(request, env, session) {
   const db = env.MS_ADMIN_DB;
   const info = await db.prepare("SELECT encrypted_details FROM affiliate_payout_info WHERE affiliate_id=?").bind(session.affiliate_id).first();
   if (!info?.encrypted_details) return reply({ error: "Add your payout information before requesting a withdrawal." }, 400);
-  const earnings = await db.prepare("SELECT COALESCE(SUM(amount_kobo),0) AS total FROM affiliate_earnings WHERE affiliate_id=? AND status='approved'").bind(session.affiliate_id).first();
-  const reserved = await db.prepare("SELECT COALESCE(SUM(amount_kobo),0) AS total FROM affiliate_payouts WHERE affiliate_id=? AND status IN ('pending','approved')").bind(session.affiliate_id).first();
-  if (amount > Number(earnings?.total || 0) - Number(reserved?.total || 0)) return reply({ error: "Your available balance is not enough for this withdrawal." }, 400);
   const now = Math.floor(Date.now()/1000);
   try {
-    await db.prepare("INSERT INTO affiliate_payouts (affiliate_id,amount_kobo,status,payout_info_snapshot,created_at,updated_at) VALUES (?,?,'pending',?,?,?)")
-      .bind(session.affiliate_id, amount, info.encrypted_details, now, now).run();
+    const result = await db.prepare("INSERT INTO affiliate_payouts (affiliate_id,amount_kobo,status,payout_info_snapshot,created_at,updated_at) SELECT ?,?,'pending',?,?,? WHERE ? <= (SELECT COALESCE(SUM(amount_kobo),0) FROM affiliate_earnings WHERE affiliate_id=? AND status='approved') - (SELECT COALESCE(SUM(amount_kobo),0) FROM affiliate_payouts WHERE affiliate_id=? AND status IN ('pending','approved'))")
+      .bind(session.affiliate_id, amount, info.encrypted_details, now, now, amount, session.affiliate_id, session.affiliate_id).run();
+    if (!result.meta?.changes) return reply({ error: "Your available balance is not enough for this withdrawal." }, 400);
     return reply({ success: true, message: "Withdrawal request submitted for admin review." }, 201);
   } catch (_) { return reply({ error: "Could not submit withdrawal request." }, 503); }
 }
