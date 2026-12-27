@@ -112,6 +112,7 @@ async function register(request, env) {
   let data; try { data = await bodyOf(request); } catch (_) { return reply({ error: "Invalid request." }, 400); }
   const email = cleanEmail(data.email), password = String(data.password || "");
   if (!validEmail(email) || password.length < 10 || password.length > 128) return reply({ error: "Enter a valid email and a password between 10 and 128 characters." }, 400);
+  if (data.acceptTerms !== true) return reply({ error: "Please accept the partnership program terms to continue." }, 400);
   if (await rateLimited(db, request, email, "register", 5)) return reply({ error: "Too many registration attempts. Try again in 15 minutes." }, 429);
   const existing = await db.prepare("SELECT id FROM affiliates WHERE email=?").bind(email).first();
   if (existing) return reply({ error: "An account with this email already exists." }, 409);
@@ -123,8 +124,8 @@ async function register(request, env) {
   }
   const now = Math.floor(Date.now() / 1000);
   try {
-    const result = await db.prepare("INSERT INTO affiliates (email,password_salt,password_hash,ref_code,status,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?)")
-      .bind(email, salt, passwordHashValue, refCode, now, now).run();
+    const result = await db.prepare("undefined")
+      .bind(email, salt, passwordHashValue, refCode, now, now, now).run();
     return reply({ success: true, status: "pending", message: "Your application was received. Your account will be reviewed before referrals can earn rewards." }, 201);
   } catch (_) { return reply({ error: "Registration could not be completed. Try again." }, 503); }
 }
