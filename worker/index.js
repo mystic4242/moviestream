@@ -1,3 +1,5 @@
+import { handleAffiliateRequest, handleAffiliateTracking } from "./affiliate.js";
+
 const BASE = "https://api.themoviedb.org/3";
 const ANALYTICS_DATASET = 'events.analyticsEngine."moviestream_visitors"';
 const ALLOWED = [
@@ -62,6 +64,18 @@ export default {
 
     if (isSensitiveProbePath(url.pathname)) return blockedResponse();
 
+    if (host === "affiliate.movie-stream.site") {
+      if (url.pathname.startsWith("/api/affiliate/")) return handleAffiliateRequest(request, env);
+      if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
+      if (!env.ASSETS) return json({ error: "Static assets unavailable" }, 404);
+      const assetPath = url.pathname === "/" ? "/affiliate/index.html" : "/affiliate" + url.pathname;
+      const asset = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
+      const headers = securityHeaders(new Headers(asset.headers), true);
+      headers.set("Cache-Control", "private, no-store");
+      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+      return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+    }
+
     if (host === "admin.movie-stream.site") {
       const authRoutes = new Set(["/api/admin/setup", "/api/admin/login", "/api/admin/session", "/api/admin/logout", "/api/admin/passphrase"]);
       if (authRoutes.has(url.pathname)) {
@@ -76,6 +90,11 @@ export default {
         if (url.pathname === "/api/admin/login") return loginAdmin(request, env);
         if (url.pathname === "/api/admin/logout") return logoutAdmin(request, env);
         if (url.pathname === "/api/admin/passphrase") return rotatePassphrase(request, env);
+      }
+      if (url.pathname.startsWith("/api/affiliate/admin/")) {
+        if (request.method !== "GET" && request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+        const adminSession = await getAdminSession(request, env);
+        return handleAffiliateRequest(request, env, { adminSession });
       }
       if (url.pathname === "/api/analytics/dashboard") {
         if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
@@ -99,6 +118,7 @@ export default {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       return handleAiChat(request, env, host);
     }
+    if (url.pathname === "/api/affiliate/track") return handleAffiliateTracking(request, env, host);
     if (url.pathname === "/api/analytics/event") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       return recordAnalyticsEvent(request, env, host);
