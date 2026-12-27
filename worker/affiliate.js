@@ -142,10 +142,11 @@ async function login(request, env) {
 }
 async function dashboard(db, session) {
   const id = session.affiliate_id;
-  const [stats, earnings, payouts] = await Promise.all([
+  const [stats, earnings, payouts, breakdown] = await Promise.all([
     db.prepare("SELECT COUNT(*) AS clicks, SUM(CASE WHEN rewarded=1 THEN 1 ELSE 0 END) AS rewarded_visits, COUNT(DISTINCT CASE WHEN rewarded=1 THEN device_hash END) AS devices FROM affiliate_clicks WHERE affiliate_id=?").bind(id).first(),
     db.prepare("SELECT COALESCE(SUM(amount_kobo),0) AS total, COALESCE(SUM(CASE WHEN status='approved' THEN amount_kobo ELSE 0 END),0) AS approved, COALESCE(SUM(CASE WHEN status='pending' THEN amount_kobo ELSE 0 END),0) AS pending FROM affiliate_earnings WHERE affiliate_id=?").bind(id).first(),
-    db.prepare("SELECT id,amount_kobo,status,created_at,updated_at FROM affiliate_payouts WHERE affiliate_id=? ORDER BY created_at DESC LIMIT 30").bind(id).all()
+    db.prepare("SELECT id,amount_kobo,status,created_at,updated_at FROM affiliate_payouts WHERE affiliate_id=? ORDER BY created_at DESC LIMIT 30").bind(id).all(),
+    db.prepare("SELECT country,platform,COUNT(*) AS visits,SUM(CASE WHEN rewarded=1 THEN 1 ELSE 0 END) AS rewarded,COALESCE(SUM(CASE WHEN rewarded=1 THEN (SELECT amount_kobo FROM affiliate_earnings e WHERE e.click_id=affiliate_clicks.id) ELSE 0 END),0) AS earned_kobo FROM affiliate_clicks WHERE affiliate_id=? GROUP BY country,platform ORDER BY visits DESC").bind(id).all()
   ]);
   const reserved = await db.prepare("SELECT COALESCE(SUM(amount_kobo),0) AS amount FROM affiliate_payouts WHERE affiliate_id=? AND status IN ('pending','approved')").bind(id).first();
   const available = Math.max(0, Number(earnings.approved || 0) - Number(reserved?.amount || 0));
@@ -153,7 +154,8 @@ async function dashboard(db, session) {
     affiliate: { email: session.email, code: session.ref_code, status: session.status },
     stats: { clicks: Number(stats?.clicks || 0), rewardedVisits: Number(stats?.rewarded_visits || 0), uniqueDevices: Number(stats?.devices || 0) },
     earnings: { totalKobo: Number(earnings?.total || 0), approvedKobo: Number(earnings?.approved || 0), pendingKobo: Number(earnings?.pending || 0), availableKobo: available, total: money(earnings?.total), approved: money(earnings?.approved), pending: money(earnings?.pending), available: money(available), minimumWithdrawal: money(MIN_WITHDRAWAL_KOBO) },
-    payouts: payouts.results || []
+    payouts: payouts.results || [],
+    breakdown: breakdown.results || []
   };
 }
 async function savePayout(request, env, session) {
