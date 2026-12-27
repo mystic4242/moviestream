@@ -124,7 +124,7 @@ async function login(request, env) {
   const email = cleanEmail(data.email), password = String(data.password || "");
   if (!validEmail(email) || password.length > 128) return reply({ error: "Email or password is incorrect." }, 401);
   const row = await db.prepare("SELECT id,password_salt,password_hash,status FROM affiliates WHERE email=?").bind(email).first();
-  if (!row || !(await hashPassword(password, row.password_salt)).localeCompare(row.password_hash) === 0) return reply({ error: "Email or password is incorrect." }, 401);
+  if (!row || (await hashPassword(password, row.password_salt)) !== row.password_hash) return reply({ error: "Email or password is incorrect." }, 401);
   if (row.status === "banned") return reply({ error: "This account has been banned." }, 403);
   const session = await createAffiliateSession(db, row.id);
   return reply({ success: true, status: row.status }, 200, { "Set-Cookie": cookie(session) });
@@ -268,7 +268,7 @@ export async function handleAffiliateTracking(request, env, host) {
   const db = dbOf(env); if (!db) return reply({ error: "Tracking database unavailable." }, 503);
   let data; try { data = await bodyOf(request); } catch (_) { return reply({ error: "Invalid tracking event." }, 400); }
   const code = cleanCode(data.code);
-  if (!code || code.length < 6) return reply({ success: false }, 204);
+  if (!code || code.length < 6) return reply({ success: false });
   const affiliate = await db.prepare("SELECT id,status FROM affiliates WHERE ref_code=?").bind(code).first();
   if (!affiliate || affiliate.status !== "active") return reply({ success: false }, 204);
   let device = readCookie(request, "ms_aff_device");
@@ -283,17 +283,18 @@ export async function handleAffiliateTracking(request, env, host) {
   const now = Math.floor(Date.now()/1000);
   let rewarded = 0;
   try {
-    await db.prepare("INSERT INTO affiliate_clicks (affiliate_id,device_hash,country,platform,rewarded,created_at) VALUES (?,?,?,?,0,?)")
+    const clickResult = await db.prepare("INSERT INTO affiliate_clicks (affiliate_id,device_hash,country,platform,rewarded,created_at) VALUES (?,?,?,?,0,?)")
       .bind(affiliate.id, deviceHash, country, platform, now).run();
+    const clickId = clickResult.meta?.last_row_id || null;
     if (amount > 0) {
       const claim = await db.prepare("INSERT INTO affiliate_device_windows (device_hash,last_rewarded_at,affiliate_id) VALUES (?,?,?) ON CONFLICT(device_hash) DO UPDATE SET last_rewarded_at=excluded.last_rewarded_at,affiliate_id=excluded.affiliate_id WHERE affiliate_device_windows.last_rewarded_at<=?")
         .bind(deviceHash, now, affiliate.id, now - WINDOW_SECONDS).run();
       if (claim.meta?.changes) {
         await db.batch([
           db.prepare("INSERT INTO affiliate_earnings (affiliate_id,click_id,amount_kobo,country,platform,status,created_at) VALUES (?,?,?,?,?,'approved',?)")
-            .bind(affiliate.id, (await db.prepare("SELECT id FROM affiliate_clicks WHERE affiliate_id=? AND device_hash=? ORDER BY id DESC LIMIT 1").bind(affiliate.id, deviceHash).first())?.id, amount, country, platform, now),
-          db.prepare("UPDATE affiliate_clicks SET rewarded=1 WHERE affiliate_id=? AND device_hash=? AND created_at=?")
-            .bind(affiliate.id, deviceHash, now)
+            .bind(affiliate.id, clickId, amount, country, platform, now),
+          db.prepare("UPDATE affiliate_clicks SET rewarded=1 WHERE id=?")
+            .bind(clickId)
         ]);
         rewarded = 1;
       }
