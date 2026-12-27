@@ -319,7 +319,7 @@ export async function handleAffiliateTracking(request, env, host) {
     try {
       const click = await db.prepare("SELECT c.id,c.affiliate_id,c.country,c.platform,c.created_at,a.status FROM affiliate_clicks c JOIN affiliates a ON a.id=c.affiliate_id WHERE c.id=? AND c.device_hash=?")
         .bind(visitId, deviceHash).first();
-      if (!click || click.status !== "active" || click.created_at > now - 60) return reply({ success: false, qualified: false }, 200, extra);
+      if (!click || click.status !== "active" || click.created_at > now - 30) return reply({ success: false, qualified: false }, 200, extra);
       const rateKey = click.country === "NG" ? "NG:" + click.platform : click.country !== "XX" ? "OTHER:" + click.platform : "";
       const amount = RATES[rateKey] || 0;
       if (!amount) return reply({ success: true, qualified: true, rewarded: false }, 200, extra);
