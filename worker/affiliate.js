@@ -111,8 +111,13 @@ async function register(request, env) {
   const db = dbOf(env); if (!db) return reply({ error: "Database unavailable." }, 503);
   let data; try { data = await bodyOf(request); } catch (_) { return reply({ error: "Invalid request." }, 400); }
   const email = cleanEmail(data.email), password = String(data.password || "");
+  const inviteCode = cleanCode(data.inviteCode);
   if (!validEmail(email) || password.length < 10 || password.length > 128) return reply({ error: "Enter a valid email and a password between 10 and 128 characters." }, 400);
+  if (!inviteCode || inviteCode.length < 12) return reply({ error: "A valid invite code is required." }, 400);
   if (data.acceptTerms !== true) return reply({ error: "Please accept the partnership program terms to continue." }, 400);
+  const inviteHash = await digest(inviteCode);
+  const invite = await db.prepare("SELECT id FROM affiliate_invites WHERE code_hash=? AND used_at IS NULL AND (expires_at IS NULL OR expires_at>?)").bind(inviteHash, Math.floor(Date.now()/1000)).first();
+  if (!invite) return reply({ error: "This invite code is invalid, expired, or already used." }, 403);
   if (await rateLimited(db, request, email, "register", 5)) return reply({ error: "Too many registration attempts. Try again in 15 minutes." }, 429);
   const existing = await db.prepare("SELECT id FROM affiliates WHERE email=?").bind(email).first();
   if (existing) return reply({ error: "An account with this email already exists." }, 409);
@@ -126,7 +131,14 @@ async function register(request, env) {
   try {
     const result = await db.prepare("INSERT INTO affiliates (email,password_salt,password_hash,ref_code,status,terms_accepted_at,created_at,updated_at) VALUES (?,?,?,?,'pending',?,?,?)")
       .bind(email, salt, passwordHashValue, refCode, now, now, now).run();
-    return reply({ success: true, status: "pending", message: "Your application was received. Your account will be reviewed before referrals can earn rewards." }, 201);
+    const affiliateId = result.meta?.last_row_id;
+    const claimed = await db.prepare("UPDATE affiliate_invites SET used_at=?,used_by=? WHERE id=? AND used_at IS NULL AND (expires_at IS NULL OR expires_at>?)")
+      .bind(now, affiliateId, invite.id, now).run();
+    if (!claimed.meta?.changes) {
+      await db.prepare("DELETE FROM affiliates WHERE id=?").bind(affiliateId).run();
+      return reply({ error: "This invite code has already been used." }, 409);
+    }
+    return reply({ success: true, status: "pending", message: "Your account has been created. You can now sign in." }, 201);
   } catch (_) { return reply({ error: "Registration could not be completed. Try again." }, 503); }
 }
 async function login(request, env) {
@@ -225,6 +237,20 @@ async function affiliateAdminApi(request, env, path, adminSession) {
       db.prepare("SELECT COUNT(*) AS total FROM affiliate_clicks WHERE rewarded=1").first()
     ]);
     return reply({ summary: { ...summary, earningsKobo: Number(earned?.total || 0), rewardedVisits: Number(rewarded?.total || 0) }, affiliates: affiliates.results || [], payouts: payouts.results || [] });
+  }
+  if (request.method === "POST" && path === "/api/affiliate/admin/invites") {
+    const code = "MS-" + hex(crypto.getRandomValues(new Uint8Array(18))).toUpperCase();
+    const codeHash = await digest(cleanCode(code));
+    const now = Math.floor(Date.now()/1000);
+    try {
+      await db.prepare("INSERT INTO affiliate_invites (code_hash,created_at,expires_at) VALUES (?,?,NULL)").bind(codeHash,now).run();
+      await db.prepare("INSERT INTO affiliate_audit_logs (admin_id,action,target_type,target_id,details,created_at) VALUES (1,'invite_created','invite',0,?,?)").bind(JSON.stringify({createdAt:now}),now).run();
+      return reply({success:true,code});
+    } catch (_) { return reply({error:"Could not generate an invite code."},503); }
+  }
+  if (request.method === "GET" && path === "/api/affiliate/admin/invites") {
+    const rows = await db.prepare("SELECT id,created_at,expires_at,used_at,used_by FROM affiliate_invites ORDER BY created_at DESC LIMIT 100").all();
+    return reply({invites:rows.results||[]});
   }
   const statusMatch = path.match(/^\/api\/affiliate\/admin\/affiliates\/(\d+)\/status$/);
   if (request.method === "POST" && statusMatch) {
