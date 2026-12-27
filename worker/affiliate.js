@@ -282,7 +282,7 @@ export async function handleAffiliateTracking(request, env, host) {
   const code = cleanCode(data.code);
   if (!code || code.length < 6) return reply({ success: false });
   const affiliate = await db.prepare("SELECT id,status FROM affiliates WHERE ref_code=?").bind(code).first();
-  if (!affiliate || affiliate.status !== "active") return reply({ success: false }, 204);
+  if (!affiliate || affiliate.status !== "active") return reply({ success: false });
   let device = readCookie(request, "ms_aff_device");
   const setDevice = !/^[A-Za-z0-9_-]{32,80}$/.test(device);
   if (setDevice) device = token(32);
