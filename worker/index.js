@@ -392,10 +392,10 @@ async function dashboard(env, url) {
     const results = await Promise.all([
       run("SELECT COALESCE(SUM(visits), 0) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%'", modifier),
       run("SELECT COALESCE(SUM(active_seconds), 0) AS seconds" + base + "AND event = 'time'", modifier),
-      run("SELECT country, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY country ORDER BY visits DESC LIMIT 20", modifier),
-      run("SELECT browser, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY browser ORDER BY visits DESC LIMIT 8", modifier),
-      run("SELECT device, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY device ORDER BY visits DESC LIMIT 8", modifier),
-      run("SELECT site, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY site ORDER BY visits DESC LIMIT 4", modifier),
+      run("SELECT country, SUM(visits) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%' GROUP BY country ORDER BY visits DESC LIMIT 20", modifier),
+      run("SELECT browser, SUM(visits) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%' GROUP BY browser ORDER BY visits DESC LIMIT 8", modifier),
+      run("SELECT device, SUM(visits) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%' GROUP BY device ORDER BY visits DESC LIMIT 8", modifier),
+      run("SELECT site, SUM(visits) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%' GROUP BY site ORDER BY visits DESC LIMIT 4", modifier),
       run("SELECT page, SUM(visits) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%' GROUP BY page ORDER BY visits DESC LIMIT 10", modifier),
       run("SELECT page, SUM(visits) AS visits" + base + "AND event = 'view' AND page LIKE '/funnel/%' GROUP BY page", modifier),
       run("SELECT day, SUM(visits) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%' GROUP BY day ORDER BY day", modifier)
