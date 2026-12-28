@@ -36,6 +36,6 @@
     };
     for (const part of parts) panel.querySelector("[data-" + part + "]").textContent = String(values[part]).padStart(2, "0");
   };
-  update();
   timer = setInterval(update, 250);
+  update();
 })();
