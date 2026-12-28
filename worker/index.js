@@ -390,21 +390,22 @@ async function dashboard(env, url) {
   };
   try {
     const results = await Promise.all([
-      run("SELECT COALESCE(SUM(visits), 0) AS visits" + base + "AND event = 'view'", modifier),
+      run("SELECT COALESCE(SUM(visits), 0) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%'", modifier),
       run("SELECT COALESCE(SUM(active_seconds), 0) AS seconds" + base + "AND event = 'time'", modifier),
       run("SELECT country, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY country ORDER BY visits DESC LIMIT 20", modifier),
       run("SELECT browser, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY browser ORDER BY visits DESC LIMIT 8", modifier),
       run("SELECT device, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY device ORDER BY visits DESC LIMIT 8", modifier),
       run("SELECT site, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY site ORDER BY visits DESC LIMIT 4", modifier),
-      run("SELECT page, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY page ORDER BY visits DESC LIMIT 10", modifier),
-      run("SELECT day, SUM(visits) AS visits" + base + "AND event = 'view' GROUP BY day ORDER BY day", modifier)
+      run("SELECT page, SUM(visits) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%' GROUP BY page ORDER BY visits DESC LIMIT 10", modifier),
+      run("SELECT page, SUM(visits) AS visits" + base + "AND event = 'view' AND page LIKE '/funnel/%' GROUP BY page", modifier),
+      run("SELECT day, SUM(visits) AS visits" + base + "AND event = 'view' AND page NOT LIKE '/funnel/%' GROUP BY day ORDER BY day", modifier)
     ]);
     const visits = Number(results[0][0] && results[0][0].visits || 0);
     const seconds = Number(results[1][0] && results[1][0].seconds || 0);
     return json({
       range,
       summary: { visits, activeSeconds: seconds, averageSeconds: visits ? seconds / visits : 0 },
-      countries: results[2], browsers: results[3], devices: results[4], sites: results[5], pages: results[6], daily: results[7],
+      countries: results[2], browsers: results[3], devices: results[4], sites: results[5], pages: results[6], funnel: results[7], daily: results[8],
       privacy: { storesIp: false, visitorIds: false, uniqueVisitorsAvailable: false, storage: "aggregated daily totals" }
     });
   } catch (_) { return json({ error: "Analytics query failed. Check that the analytics_daily table exists in D1." }, 503); }
