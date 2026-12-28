@@ -805,3 +805,35 @@ body{background:var(--bg)}
 .ms-new-year.is-new-year p{margin:0;color:rgba(239,248,242,.78);font-size:13px}
 @media(max-width:760px){.ms-new-year{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));left:12px;min-width:0;width:auto;padding:14px 16px}.ms-new-year-title{font-size:16px}.ms-new-year-clock b{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.ms-new-year *{transition:none!important}}
+
+/* Full-screen New Year celebration at the visitor's local midnight */
+body.ms-new-year-active{overflow:hidden!important}
+.ms-new-year.is-new-year{
+  position:fixed;inset:0;z-index:99999;width:100vw;height:100vh;height:100dvh;
+  max-width:none;min-width:0;margin:0;padding:30px 24px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:15px;border:0;border-radius:0;overflow:hidden;text-align:center;
+  background:radial-gradient(ellipse at 50% 42%,rgba(23,105,69,.36),transparent 52%),linear-gradient(145deg,#06130d 0%,#020806 55%,#071b12 100%);
+  box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.ms-new-year.is-new-year:before,.ms-new-year.is-new-year:after{
+  content:"";position:absolute;pointer-events:none;border:1px solid rgba(115,232,169,.16);
+  width:min(82vw,680px);aspect-ratio:1;border-radius:50%;
+}
+.ms-new-year.is-new-year:after{width:min(65vw,520px);border-color:rgba(115,232,169,.1)}
+.ms-new-year.is-new-year .ms-new-year-close{
+  position:absolute;top:calc(18px + env(safe-area-inset-top));right:calc(18px + env(safe-area-inset-right));
+  z-index:2;width:42px;height:42px;border:1px solid rgba(255,255,255,.2);
+  border-radius:50%;background:rgba(255,255,255,.09);font-size:29px;
+}
+.ms-new-year.is-new-year .ms-new-year-kicker{position:relative;z-index:1;margin:0;color:#85e8b0;font-size:11px;letter-spacing:3px}
+.ms-new-year.is-new-year .ms-new-year-title{
+  position:relative;z-index:1;margin:0 0 3px;font-size:clamp(38px,8vw,76px);
+  line-height:1.04;letter-spacing:-2px;text-wrap:balance;
+}
+.ms-new-year.is-new-year p{position:relative;z-index:1;margin:0;color:rgba(239,248,242,.82);font-size:clamp(15px,2.5vw,21px)}
+@media(max-width:600px){
+  .ms-new-year.is-new-year{padding:24px 18px}
+  .ms-new-year.is-new-year .ms-new-year-title{font-size:clamp(39px,11vw,58px);letter-spacing:-1.5px}
+  .ms-new-year.is-new-year .ms-new-year-kicker{font-size:9px;letter-spacing:2.3px}
+}
