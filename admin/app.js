@@ -49,7 +49,7 @@ function renderFunnel(rows, homeViews) {
     ["Homepage views", Number(homeViews) || 0, "Starting point"],
     ["Title details opened", counts["title-open"] || 0, "Interest in a title"],
     ["Watch Now clicks", counts["watch-click"] || 0, "Intent to play"],
-    ["Player embeds loaded", counts["embed-loaded"] || 0, "Embed requested by browser"]
+    ["Player iframe loaded", counts["embed-loaded"] || 0, "Iframe loaded; playback is not confirmed"]
   ];
   const max = Math.max(1, ...steps.map(step => step[1]));
   $("funnel").innerHTML = steps.map((step, index) => {
