@@ -837,3 +837,52 @@ body.ms-new-year-active{overflow:hidden!important}
   .ms-new-year.is-new-year .ms-new-year-title{font-size:clamp(39px,11vw,58px);letter-spacing:-1.5px}
   .ms-new-year.is-new-year .ms-new-year-kicker{font-size:9px;letter-spacing:2.3px}
 }
+
+/* Interactive New Year countdown: intro -> floating mini -> tap to expand */
+.ms-new-year{
+  position:fixed;right:22px;bottom:24px;z-index:120;
+  display:flex;flex-direction:column;align-items:stretch;
+  transform-origin:bottom right;
+  transition:transform .85s cubic-bezier(.2,.8,.2,1),opacity .65s ease,
+    right .85s cubic-bezier(.2,.8,.2,1),bottom .85s cubic-bezier(.2,.8,.2,1),
+    width .85s cubic-bezier(.2,.8,.2,1),padding .85s cubic-bezier(.2,.8,.2,1),
+    border-radius .85s ease,background .65s ease;
+  cursor:pointer;
+}
+.ms-new-year.is-intro{
+  right:50%;bottom:50%;transform:translate(50%,50%) scale(1.65);
+  width:min(420px,calc(100vw - 36px));min-width:0;
+  padding:30px 28px 24px;text-align:center;
+  box-shadow:0 24px 90px rgba(0,0,0,.58),0 0 70px rgba(56,190,126,.13);
+}
+.ms-new-year.is-intro .ms-new-year-title{font-size:27px}
+.ms-new-year.is-intro .ms-new-year-clock b{font-size:32px}
+.ms-new-year.is-mini{
+  right:18px;bottom:18px;left:auto;width:124px;min-width:0;
+  padding:9px 10px 8px;border-radius:13px;
+  opacity:.72;transform:scale(.78);
+  background:rgba(5,15,11,.72);
+  box-shadow:0 5px 20px rgba(0,0,0,.22);
+}
+.ms-new-year.is-mini:hover,.ms-new-year.is-mini:focus-visible{opacity:1;transform:scale(.9)}
+.ms-new-year.is-mini .ms-new-year-kicker,
+.ms-new-year.is-mini .ms-new-year-hint,
+.ms-new-year.is-mini .ms-new-year-clock small,
+.ms-new-year.is-mini .ms-new-year-clock i{display:none}
+.ms-new-year.is-mini .ms-new-year-title{font-size:10px;margin:0 18px 5px 0;white-space:nowrap}
+.ms-new-year.is-mini .ms-new-year-clock{gap:2px}
+.ms-new-year.is-mini .ms-new-year-clock span{min-width:0;flex:1}
+.ms-new-year.is-mini .ms-new-year-clock b{font-size:12px}
+.ms-new-year.is-mini .ms-new-year-close{display:none}
+.ms-new-year.is-expanded:not(.is-new-year){opacity:1;transform:scale(1)}
+.ms-new-year-hint{display:block;margin-top:12px;color:rgba(229,241,233,.52);font-size:10px;text-align:center}
+.ms-new-year.is-new-year{cursor:default}
+@media(max-width:760px){
+  .ms-new-year.is-intro{right:50%;bottom:50%;width:min(390px,calc(100vw - 32px));transform:translate(50%,50%) scale(1.2);padding:24px 18px 20px}
+  .ms-new-year.is-intro .ms-new-year-title{font-size:23px}
+  .ms-new-year.is-intro .ms-new-year-clock b{font-size:27px}
+  .ms-new-year.is-mini{right:10px;bottom:calc(84px + env(safe-area-inset-bottom));left:auto;width:112px;transform:scale(.78)}
+}
+@media(prefers-reduced-motion:reduce){
+  .ms-new-year{transition:none!important}
+}
