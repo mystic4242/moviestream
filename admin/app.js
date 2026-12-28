@@ -43,6 +43,20 @@ function renderPages(rows) {
   if (!rows || !rows.length) { $("pages").innerHTML = '<div class="empty">No page data yet.</div>'; return; }
   $("pages").innerHTML = '<table class="data-table"><thead><tr><th>Page</th><th>Visits</th></tr></thead><tbody>' + rows.map(row => '<tr><td>' + esc(row.page || "/") + '</td><td>' + number(row.visits) + '</td></tr>').join("") + '</tbody></table>';
 }
+function renderFunnel(rows, homeViews) {
+  const counts = Object.fromEntries((rows || []).map(row => [String(row.page || "").replace("/funnel/", ""), Number(row.visits) || 0]));
+  const steps = [
+    ["Homepage views", Number(homeViews) || 0, "Starting point"],
+    ["Title details opened", counts["title-open"] || 0, "Interest in a title"],
+    ["Watch Now clicks", counts["watch-click"] || 0, "Intent to play"],
+    ["Player embeds loaded", counts["embed-loaded"] || 0, "Embed requested by browser"]
+  ];
+  const max = Math.max(1, ...steps.map(step => step[1]));
+  $("funnel").innerHTML = steps.map((step, index) => {
+    const pct = index === 0 ? 100 : (steps[0][1] ? step[1] / steps[0][1] * 100 : 0);
+    return '<div class="funnel-step"><div class="funnel-top"><span>' + esc(step[0]) + '</span><strong>' + number(step[1]) + '</strong></div><div class="bar"><i style="width:' + Math.max(step[1] ? 2 : 0, step[1] / max * 100) + '%"></i></div><small>' + (index ? pct.toFixed(1) + '% of homepage views' : esc(step[2])) + '</small></div>';
+  }).join("");
+}
 function renderDaily(rows) {
   if (!rows || !rows.length) { $("daily").innerHTML = '<div class="empty">No activity recorded yet.</div>'; return; }
   const max = Math.max(1, ...rows.map(row => Number(row.visits) || 0));
@@ -66,6 +80,7 @@ async function load() {
     rankList("devices", data.devices, "device");
     rankList("sites", data.sites, "site");
     renderPages(data.pages);
+    renderFunnel(data.funnel, (data.pages || []).find(row => row.page === "/home")?.visits || 0);
     renderDaily(data.daily);
   } catch (error) {
     if (/authentication required/i.test(error.message)) { showLogin(); return; }
