@@ -24,6 +24,7 @@ function send(event, seconds, page) {
     fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, credentials: "same-origin" }).catch(() => {});
   } catch (_) {}
 }
+function sendFunnel(step) { send("view", undefined, "/funnel/" + step); }
 let lastPage = "";
 let activeSeconds = 0;
 let lastTick = Date.now();
@@ -64,12 +65,14 @@ document.addEventListener("click", event => {
   }
   const detail = target.closest("[data-open], [data-id]");
   if (detail) {
+    sendFunnel("title-open");
     detailOpen = true;
     playerOpen = false;
     setTimeout(pageView, 0);
     return;
   }
   if (target.closest("#start-play, #watch")) {
+    sendFunnel("watch-click");
     detailOpen = true;
     playerOpen = true;
     setTimeout(pageView, 0);
@@ -81,6 +84,13 @@ document.addEventListener("click", event => {
     setTimeout(pageView, 0);
   }
 });
+document.addEventListener("load", event => {
+  const frame = event.target;
+  if (frame && frame.tagName === "IFRAME" && frame.closest("#player-stage") && !frame.dataset.msAnalyticsLoaded) {
+    frame.dataset.msAnalyticsLoaded = "1";
+    sendFunnel("embed-loaded");
+  }
+}, true);
 document.addEventListener("submit", event => {
   if (event.target && event.target.id === "search-form") {
     activeView = "search";
