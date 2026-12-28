@@ -1,6 +1,5 @@
 (() => {
-  const KEY = "ms-new-year-dismissed-2027";
-  try { if (sessionStorage.getItem(KEY) === "1") return; } catch {}
+  const KEY = "ms-new-year-celebration-dismissed-2027";
 
   const panel = document.createElement("aside");
   panel.className = "ms-new-year ms-new-year-background";
