@@ -74,5 +74,5 @@
     if (!panel.isConnected || celebrated) return;
     panel.classList.remove("is-intro");
     setExpanded(false);
-  }, 4200);
+  }, 1600);
 })();
