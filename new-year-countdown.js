@@ -19,9 +19,11 @@
     const remaining = Math.max(0, target.getTime() - Date.now());
     if (remaining <= 0) {
       panel.classList.add("is-new-year");
+      document.body.classList.add("ms-new-year-active");
       panel.innerHTML = '<button class="ms-new-year-close" type="button" aria-label="Dismiss message">×</button><span class="ms-new-year-kicker">MOVIESTREAM CELEBRATES</span><strong class="ms-new-year-title">Welcome to 2027</strong><p>Happy New Year from MovieStream</p>';
       panel.querySelector(".ms-new-year-close").addEventListener("click", () => {
         panel.remove();
+        document.body.classList.remove("ms-new-year-active");
         try { sessionStorage.setItem(KEY, "1"); } catch {}
       });
       clearInterval(timer);
