@@ -886,3 +886,8 @@ body.ms-new-year-active{overflow:hidden!important}
 @media(prefers-reduced-motion:reduce){
   .ms-new-year{transition:none!important}
 }
+
+.ms-new-year.is-mini .ms-new-year-close{
+  display:block;width:19px;height:19px;top:3px;right:3px;
+  font-size:15px;line-height:18px;background:rgba(255,255,255,.12);
+}
