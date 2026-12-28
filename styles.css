@@ -790,76 +790,18 @@ body{background:var(--bg)}
   }
 }
 
-
-/* Christmas 2026 homepage skin — visual-only; no head, SEO, routing or app logic changes */
-:root{
-  --ms-xmas-red:#a8323d;
-  --ms-xmas-red-bright:#c94a52;
-  --ms-xmas-gold:#d7bd83;
-  --ms-xmas-evergreen:#183b31;
-}
-.hero{
-  border-color:rgba(215,189,131,.28);
-  box-shadow:0 16px 48px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.025);
-}
-.hero:after{
-  content:"MERRY CHRISTMAS";
-  position:absolute;
-  top:18px;right:20px;z-index:2;
-  padding:8px 12px;
-  border:1px solid rgba(215,189,131,.42);
-  border-radius:3px;
-  color:#f0dfb9;
-  background:rgba(16,28,24,.72);
-  font:700 9px/1 Manrope,sans-serif;
-  letter-spacing:1.6px;
-  pointer-events:none;
-}
-.hero .eyebrow{color:#e0c58d}
-.hero .primary-button{
-  background:var(--ms-xmas-red);
-  color:#fff8f3;
-}
-.hero .primary-button:hover{background:var(--ms-xmas-red-bright)}
-.hero .secondary-button{
-  border-color:rgba(215,189,131,.36);
-  background:rgba(20,35,29,.78);
-}
-.winter-collection-section{
-  padding:18px 18px 15px;
-  margin:0 0 34px;
-  border:1px solid rgba(215,189,131,.2);
-  border-radius:15px;
-  background:linear-gradient(115deg,rgba(96,31,39,.19),rgba(24,59,49,.24) 54%,rgba(15,24,21,.1));
-}
-.winter-collection-section .eyebrow{color:#d9bd83}
-.winter-collection-section .section-heading h2 i{background:#a8323d}
-.winter-collection-section .poster-image{
-  border-color:rgba(215,189,131,.2);
-  box-shadow:0 9px 25px rgba(0,0,0,.28);
-}
-.section-heading h2 i{background:#a8323d}
-.text-link:hover{color:#e4c98f}
-.winter-snowbank{background:#e8e4dc}
-@media(max-width:760px){
-  .hero:after{top:12px;right:12px;padding:7px 9px;font-size:8px;letter-spacing:1.1px}
-  .winter-collection-section{padding:14px 12px 12px;border-radius:13px}
-}
-@media(prefers-reduced-motion:reduce){
-  .hero,.hero *,.poster-card,.poster-image{transition:none!important}
-}
-
-
-/* Large transparent Christmas tree background */
-body{position:relative}
-.app-shell{position:relative;z-index:1}
-.winter-christmas-decor{display:none!important}
-body:before{
-  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;user-select:none;
-  background-image:url("/christmas-tree.png");background-repeat:no-repeat;
-  background-position:right bottom;background-size:auto 94vh;
-  opacity:.22;
-}
-@media(max-width:760px){
-  body:before{background-position:center bottom 62px;background-size:auto 70vh;opacity:.17}
-}
+/* Local-time New Year countdown */
+.ms-new-year{position:fixed;right:22px;bottom:24px;z-index:120;min-width:286px;max-width:calc(100vw - 28px);padding:17px 19px 16px;border:1px solid rgba(116,224,169,.25);border-radius:16px;background:rgba(7,20,15,.88);box-shadow:0 14px 42px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#f3faf5}
+.ms-new-year-close{position:absolute;top:7px;right:9px;width:29px;height:29px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#eaf4ed;font-size:22px;line-height:1;cursor:pointer}
+.ms-new-year-kicker{display:block;margin:0 28px 7px 0;color:#78dca8;font-size:9px;font-weight:800;letter-spacing:1.7px}
+.ms-new-year-title{display:block;margin-bottom:12px;font:800 18px/1.2 Manrope,sans-serif;letter-spacing:-.4px}
+.ms-new-year-clock{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ms-new-year-clock span{display:grid;gap:3px;min-width:40px;text-align:center}
+.ms-new-year-clock b{font:800 23px/1 Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.ms-new-year-clock small{color:rgba(229,241,233,.63);font-size:9px}
+.ms-new-year-clock i{color:#64d69b;font-style:normal;font-weight:700}
+.ms-new-year.is-new-year{min-width:260px;padding:20px 22px}
+.ms-new-year.is-new-year .ms-new-year-title{margin:0 22px 7px 0;font-size:22px}
+.ms-new-year.is-new-year p{margin:0;color:rgba(239,248,242,.78);font-size:13px}
+@media(max-width:760px){.ms-new-year{right:12px;bottom:calc(82px + env(safe-area-inset-bottom));left:12px;min-width:0;width:auto;padding:14px 16px}.ms-new-year-title{font-size:16px}.ms-new-year-clock b{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.ms-new-year *{transition:none!important}}
