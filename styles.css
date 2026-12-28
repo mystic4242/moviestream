@@ -899,3 +899,58 @@ body.ms-new-year-active{overflow:hidden!important}
     width .38s cubic-bezier(.2,.8,.2,1),padding .38s cubic-bezier(.2,.8,.2,1),
     border-radius .3s ease,background .3s ease;
 }
+
+
+/* New Year countdown as a full-page background layer */
+body.ms-new-year-bg{background:#070b10}
+body.ms-new-year-bg .app-shell,
+body.ms-new-year-bg main,
+body.ms-new-year-bg .content-section{background:transparent}
+body.ms-new-year-bg .ms-new-year-background{
+  position:fixed;inset:0;z-index:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:17px;overflow:hidden;
+  width:100%;height:100%;min-width:0;max-width:none;margin:0;padding:24px;
+  border:0;border-radius:0;pointer-events:none;text-align:center;
+  color:#eef3fa;background:
+    radial-gradient(ellipse at 50% 48%,rgba(108,143,190,.15),transparent 48%),
+    linear-gradient(145deg,#080d15 0%,#0b1420 52%,#070b12 100%);
+  box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+body.ms-new-year-bg .ms-new-year-background:before{
+  content:"2027";position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);
+  z-index:0;font:900 clamp(150px,34vw,470px)/.85 Manrope,sans-serif;
+  letter-spacing:-.09em;color:rgba(218,231,249,.075);white-space:nowrap;
+}
+body.ms-new-year-bg .ms-new-year-background:after{
+  content:"";position:absolute;width:min(78vw,780px);aspect-ratio:1;border:1px solid rgba(199,218,244,.09);
+  border-radius:50%;box-shadow:0 0 0 42px rgba(199,218,244,.018),0 0 0 90px rgba(199,218,244,.012);
+}
+body.ms-new-year-bg .ms-new-year-background>*{position:relative;z-index:1;opacity:.42}
+body.ms-new-year-bg .ms-new-year-background .ms-new-year-kicker{
+  margin:0;color:#c6d7ee;font-size:10px;font-weight:800;letter-spacing:3px
+}
+body.ms-new-year-bg .ms-new-year-background .ms-new-year-title{
+  margin:0;color:#eef3fa;font:800 clamp(23px,4vw,42px)/1.1 Manrope,sans-serif;letter-spacing:-1px
+}
+body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock{
+  display:flex;align-items:center;justify-content:center;gap:clamp(9px,2vw,24px)
+}
+body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock span{display:grid;gap:5px;min-width:clamp(42px,6vw,70px);text-align:center}
+body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock b{font:800 clamp(25px,5vw,48px)/1 Manrope,sans-serif;font-variant-numeric:tabular-nums}
+body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock small{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#c4d0e0}
+body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock i{font-style:normal;color:#c4d0e0;font-size:24px}
+body.ms-new-year-bg .sidebar{z-index:30}
+body.ms-new-year-bg .app-shell{position:relative;z-index:1}
+body.ms-new-year-bg .topbar{background:rgba(8,11,17,.82)}
+body.ms-new-year-bg .mobile-nav{z-index:35}
+@media(max-width:760px){
+  body.ms-new-year-bg .ms-new-year-background{gap:13px;padding:20px 12px}
+  body.ms-new-year-bg .ms-new-year-background:before{font-size:clamp(145px,43vw,260px)}
+  body.ms-new-year-bg .ms-new-year-background .ms-new-year-kicker{font-size:8px;letter-spacing:2px}
+  body.ms-new-year-bg .ms-new-year-background .ms-new-year-title{font-size:22px}
+  body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock{gap:7px}
+  body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock span{min-width:38px}
+  body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock b{font-size:24px}
+  body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock small{font-size:8px}
+  body.ms-new-year-bg .ms-new-year-background .ms-new-year-clock i{font-size:17px}
+}
