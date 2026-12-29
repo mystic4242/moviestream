@@ -9,8 +9,8 @@ const img = (path,size="w500") => posterUrl(path,size);
 const year = date => date ? String(date).slice(0,4) : "—";
 const titleOf = item => item.title || item.name || "Untitled";
 const typeOf = item => item.media_type || (item.first_air_date ? "tv" : "movie");
-async function api(path){
-  const response=await fetch(`${API}${localizedApiPath(path)}`,{headers:{Accept:"application/json"}});
+async function api(path,options={}){
+  const response=await fetch(`${API}${localizedApiPath(path)}`,{headers:{Accept:"application/json"},signal:options.signal});
   if(!response.ok){let detail="";try{detail=(await response.json()).error||""}catch{};throw new Error(detail || (response.status===503?"Catalogue service is not configured yet.":`Catalogue request failed (${response.status}).`));}
   return response.json();
 }
@@ -231,7 +231,7 @@ function syncHomeBottomAd(){
   if(typeof window.loadMovieStreamBottomBanner==="function")load();
   else document.addEventListener("moviestream-ad-loader-ready",load,{once:true});
 }
-function setSections(view){syncHomeBottomAd();$("#provider-controls").hidden=view!=="provider";["#hero","#continue-section","#trending-section","#providers-section","#top10-section","#fresh-section","#tv-section","#genre-tiles-section","#rated-section","#kdrama-section","#animated-section","#crime-section","#anime-section","#results-section","#watchlist-section","#history-section"].forEach(s=>$(s).hidden=true);if(view==="home"){["#hero","#trending-section","#providers-section","#top10-section","#fresh-section","#tv-section","#genre-tiles-section","#rated-section","#kdrama-section","#animated-section","#crime-section","#anime-section"].forEach(s=>$(s).hidden=false);if(getHistory().length)$("#continue-section").hidden=false;}else if(view==="provider"){$("#providers-section").hidden=false;$("#results-section").hidden=false;}else if(view==="watchlist")$("#watchlist-section").hidden=false;else if(view==="history")$("#history-section").hidden=false;else $("#results-section").hidden=false;}
+function setSections(view){if(view!=="search")document.body.classList.remove("ms-search-active");syncHomeBottomAd();$("#provider-controls").hidden=view!=="provider";["#hero","#continue-section","#trending-section","#providers-section","#top10-section","#fresh-section","#tv-section","#genre-tiles-section","#rated-section","#kdrama-section","#animated-section","#crime-section","#anime-section","#results-section","#watchlist-section","#history-section"].forEach(s=>$(s).hidden=true);if(view==="home"){["#hero","#trending-section","#providers-section","#top10-section","#fresh-section","#tv-section","#genre-tiles-section","#rated-section","#kdrama-section","#animated-section","#crime-section","#anime-section"].forEach(s=>$(s).hidden=false);if(getHistory().length)$("#continue-section").hidden=false;}else if(view==="provider"){$("#providers-section").hidden=false;$("#results-section").hidden=false;}else if(view==="watchlist")$("#watchlist-section").hidden=false;else if(view==="history")$("#history-section").hidden=false;else $("#results-section").hidden=false;}
 async function discover(view,page=1){state.currentView=view;state.page=page;state.query="";state.activeGenre=null;setSections(view);$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;$("#results-title").textContent=({tv:"Popular TV Shows",movies:"Popular Movies",trending:"Trending This Week",toprated:"Top Rated",popular:"Popular Movies",genres:"Browse by Genre"})[view]||"Explore titles";$("#results-kicker").textContent="DISCOVER";try{let endpoint=view==="tv"?"/tv/popular":view==="toprated"?"/movie/top_rated":view==="trending"?"/trending/all/week":view==="genres"?"/movie/popular":"/movie/popular";const data=await api(`${endpoint}?page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];if(view==="toprated"||view==="trending")state.filter="all";applyFilter();$("#load-more").hidden=!(data.page<data.total_pages);if(view==="genres")await loadGenres();}catch(error){$("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`;}updateNav(view);if(page===1)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});}
 async function loadGenres(){try{const data=await api("/genre/movie/list");state.genres=data.genres||[];$("#genre-chips").hidden=false;$("#genre-chips").innerHTML=state.genres.map(g=>`<button class="genre-chip" data-genre="${g.id}">${safeText(g.name)}</button>`).join("");}catch{}}
 async function genreSearch(id,page=1){
@@ -260,8 +260,81 @@ async function genreSearch(id,page=1){
   updateNav("genres");
   if(page===1)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
 }
-async function search(query,page=1){state.query=query;state.page=page;state.currentView="search";setSections("search");$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;$("#results-kicker").textContent="FIND YOUR NEXT WATCH";$("#results-title").textContent=`Results for “${query}”`;try{const data=await api(`/search/multi?query=${encodeURIComponent(query)}&page=${page}`);state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:data.results||[];applyFilter();$("#load-more").hidden=!(data.page<data.total_pages);}catch(error){$("#results-grid").innerHTML=`<div class="empty-state">${safeText(error.message)}</div>`;}updateNav("search");$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});}
-function applyFilter(){const items=state.lastResults.filter(x=>x.poster_path&&(state.filter==="all"||typeOf(x)===state.filter));renderList("#results-grid",items,"Try another title or switch the filter.");}
+let searchController=null, suggestionController=null, searchDebounce=null, suggestionDebounce=null, activeSuggestion=-1;
+const searchCache=new Map();
+const searchFilters={yearFrom:"",yearTo:"",genre:"",rating:"",language:"",sort:"popularity"};
+function searchCacheGet(key){if(searchCache.has(key))return searchCache.get(key);try{const raw=sessionStorage.getItem("ms-search:"+key);if(raw){const value=JSON.parse(raw);if(Date.now()-value.at<300000){searchCache.set(key,value.data);return value.data;}}}catch{}return null;}
+function searchCacheSet(key,data){searchCache.set(key,data);if(searchCache.size>20)searchCache.delete(searchCache.keys().next().value);try{sessionStorage.setItem("ms-search:"+key,JSON.stringify({at:Date.now(),data}));}catch{}}
+function updateSearchUrl(query,page=1){const url=new URL(location.href);if(query)url.searchParams.set("s",query);else url.searchParams.delete("s");url.searchParams.set("type",state.filter);if(page>1)url.searchParams.set("page",String(page));else url.searchParams.delete("page");history.replaceState({search:true},"",url.pathname+url.search+url.hash);}
+function scoreSearchItem(item,query){
+ const title=String(titleOf(item)).toLocaleLowerCase(), q=query.toLocaleLowerCase();
+ const original=String(item.original_title||item.original_name||"").toLocaleLowerCase();
+ let score=0;if(title===q)score+=10000;else if(title.startsWith(q))score+=5000;else if(title.includes(q))score+=1800;else if(original===q)score+=3500;else if(original.startsWith(q))score+=1600;
+ score+=Math.log1p(Math.max(0,Number(item.popularity)||0))*24;
+ score+=Math.log1p(Math.max(0,Number(item.vote_count)||0))*18;
+ score+=Math.max(0,Number(item.vote_average)||0)*12;
+ if(Number(item.vote_count||0)<8)score-=1800;
+ if(Number(item.vote_average||0)===0)score-=900;
+ if((navigator.language||"en").toLowerCase().startsWith("en")&&item.original_language==="en")score+=35;
+ return score;
+}
+function sortedSearch(items,query){return [...items].sort((a,b)=>scoreSearchItem(b,query)-scoreSearchItem(a,query));}
+function renderSearchSkeleton(){const grid=$("#results-grid");grid.innerHTML=Array.from({length:10},()=>'<div class="search-skeleton"><div class="loading-card"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>').join("");}
+function filterSearchItems(items){
+ let out=items.filter(x=>x.poster_path&&(state.filter==="all"||typeOf(x)===state.filter));
+ const from=Number(searchFilters.yearFrom)||0,to=Number(searchFilters.yearTo)||9999,min=Number(searchFilters.rating)||0;
+ out=out.filter(x=>{const y=Number(year(x.release_date||x.first_air_date))||0;return (!searchFilters.yearFrom||y>=from)&&(!searchFilters.yearTo||y<=to)&&Number(x.vote_average||0)>=min&&(!searchFilters.language||x.original_language===searchFilters.language)&&(!searchFilters.genre||(x.genre_ids||[]).includes(Number(searchFilters.genre)));});
+ if(searchFilters.sort==="rating")out.sort((a,b)=>(b.vote_average||0)-(a.vote_average||0));
+ else if(searchFilters.sort==="release")out.sort((a,b)=>String(b.release_date||b.first_air_date||"").localeCompare(String(a.release_date||a.first_air_date||"")));
+ else out.sort((a,b)=>(b.popularity||0)-(a.popularity||0));
+ return out;
+}
+async function search(query,page=1,options={}){
+ query=String(query||"").trim();if(query.length<2)return;document.body.classList.add("ms-search-active");
+ state.query=query;state.page=page;state.currentView="search";setSections("search");$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;
+ document.body.classList.add("ms-search-active");$("#results-kicker").textContent="FIND YOUR NEXT WATCH";$("#results-title").textContent='Results for “'+query+'”';$("#search-filter-controls").hidden=false;
+ updateSearchUrl(query,page);
+ if(page===1)renderSearchSkeleton();
+ if(searchController)searchController.abort();searchController=new AbortController();
+ const key=query.toLowerCase()+"|"+page;
+ try{
+  let data=searchCacheGet(key);
+  if(!data){data=await api("/search/multi?query="+encodeURIComponent(query)+"&include_adult=false&page="+page,{signal:searchController.signal});searchCacheSet(key,data);}
+  if(state.query!==query||state.page!==page)return;
+  state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:sortedSearch(data.results||[],query);
+  applyFilter();$("#load-more").hidden=!(data.page<data.total_pages&&page<Math.min(data.total_pages,20));
+ }catch(error){if(error.name==="AbortError")return;$("#results-grid").innerHTML='<div class="empty-state">'+safeText(error.message)+'</div>';$("#load-more").hidden=true;}
+ updateNav("search");if(page===1&&!options.noScroll)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function applyFilter(){const items=filterSearchItems(state.lastResults);renderList("#results-grid",items,"Try another title or adjust your filters.");}
+function closeSuggestions(){const box=$("#search-suggestions");if(box){box.hidden=true;box.innerHTML="";}activeSuggestion=-1;}
+function renderSuggestions(items,query){
+ const box=$("#search-suggestions");if(!box)return;
+ if(!items.length){closeSuggestions();return;}
+ box.innerHTML=items.slice(0,7).map((item,i)=>{const type=typeOf(item),date=item.release_date||item.first_air_date;return '<button type="button" class="search-suggestion" role="option" aria-selected="false" data-suggestion="'+i+'" data-id="'+Number(item.id)+'" data-type="'+type+'"><img src="'+(item.poster_path?img(item.poster_path,"w92"):"")+'" alt="" loading="lazy"><span class="suggestion-copy"><strong>'+safeText(titleOf(item))+'</strong><small>'+year(date)+' · '+(type==="tv"?"TV series":"Movie")+'</small></span><span class="suggestion-arrow">↵</span></button>';}).join("");
+ box.hidden=false;box._items=items.slice(0,7);
+}
+async function loadSuggestions(query){
+ if(query.length<2){closeSuggestions();return;}
+ if(suggestionController)suggestionController.abort();suggestionController=new AbortController();
+ try{
+  const data=await api("/search/multi?query="+encodeURIComponent(query)+"&include_adult=false&page=1",{signal:suggestionController.signal});
+  if($("#search-input").value.trim()!==query)return;
+  renderSuggestions(sortedSearch(data.results||[],query),query);
+ }catch(error){if(error.name!=="AbortError")closeSuggestions();}
+}
+function chooseSuggestion(item){if(!item)return;$("#search-input").value=titleOf(item);closeSuggestions();search(titleOf(item));}
+function syncSearchFilterControls(){
+ const set=(id,value)=>{const el=$("#"+id);if(el)el.value=value;};
+ set("search-year-from",searchFilters.yearFrom);set("search-year-to",searchFilters.yearTo);set("search-genre",searchFilters.genre);set("search-rating",searchFilters.rating);set("search-language",searchFilters.language);set("search-sort",searchFilters.sort);
+}
+function restoreSearchFromUrl(){
+ const url=new URL(location.href),q=url.searchParams.get("s")||url.searchParams.get("q")||"";
+ const type=url.searchParams.get("type");if(["all","movie","tv"].includes(type))state.filter=type;
+ const page=Math.max(1,Math.min(20,Number(url.searchParams.get("page"))||1));
+ document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("selected",b.dataset.filter===state.filter));
+ if(q.length>1){$("#search-input").value=q;search(q,page,{noScroll:true});return true;}return false;
+}
 async function showWatchlist(){state.currentView="watchlist";setSections("watchlist");const saved=getWatchlist();const items=await Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#watchlist-grid",items.filter(Boolean),"Titles you save will appear here.");updateNav("watchlist");$("#watchlist-section").scrollIntoView({behavior:"smooth"});}
 async function showHistory(){state.currentView="history";setSections("history");const items=await Promise.all(getHistory().map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#history-grid",items.filter(Boolean),"Start watching a title and it will appear here.");updateNav("history");$("#history-section").scrollIntoView({behavior:"smooth"});}
 function updateNav(view){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view||(view==="popular"&&b.dataset.view==="movies")||(view==="toprated"&&b.dataset.view==="trending")));}
@@ -280,11 +353,28 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-close]")||e.target.id==="modal-backdrop"){closeModal();return;}
   if(e.target.closest('[data-modal="about"]')){$("#detail-content").innerHTML=`<div class="about-copy"><span class="eyebrow">THE CREDITS</span><h2>About MovieStream</h2><p>MovieStream is an independent movie discovery interface. Playback is provided by the configured AniMate Embed service.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Movie and TV data: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database (TMDB)</a>.</p></div>`;$("#modal-backdrop").hidden=false;return;}
 });
-$("#search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("#search-input").value.trim();if(q.length>1)search(q);});
-$("#search-input").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";e.target.blur();}});
+$("#search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("#search-input").value.trim();closeSuggestions();if(q.length>1)search(q);});
+$("#search-input").addEventListener("input",e=>{
+ const q=e.target.value.trim();clearTimeout(suggestionDebounce);clearTimeout(searchDebounce);
+ if(q.length<2){closeSuggestions();return;}
+ suggestionDebounce=setTimeout(()=>loadSuggestions(q),350);
+});
+$("#search-input").addEventListener("keydown",e=>{
+ const box=$("#search-suggestions"),items=box?box._items||[]:[];
+ if(e.key==="Escape"){closeSuggestions();e.target.blur();return;}
+ if(e.key==="ArrowDown"&&items.length){e.preventDefault();activeSuggestion=Math.min(items.length-1,activeSuggestion+1);box.querySelectorAll(".search-suggestion").forEach((b,i)=>b.setAttribute("aria-selected",String(i===activeSuggestion)));box.querySelectorAll(".search-suggestion")[activeSuggestion]?.scrollIntoView({block:"nearest"});return;}
+ if(e.key==="ArrowUp"&&items.length){e.preventDefault();activeSuggestion=Math.max(0,activeSuggestion-1);box.querySelectorAll(".search-suggestion").forEach((b,i)=>b.setAttribute("aria-selected",String(i===activeSuggestion)));return;}
+ if(e.key==="Enter"&&activeSuggestion>=0&&items[activeSuggestion]){e.preventDefault();chooseSuggestion(items[activeSuggestion]);}
+});
+$("#search-suggestions").addEventListener("mousedown",e=>{const b=e.target.closest("[data-suggestion]");if(b){e.preventDefault();chooseSuggestion(($("#search-suggestions")._items||[])[Number(b.dataset.suggestion)]);}});
+document.addEventListener("click",e=>{if(!e.target.closest("#search-form"))closeSuggestions();});
+$("#search-filter-controls").addEventListener("change",e=>{
+ const map={"search-year-from":"yearFrom","search-year-to":"yearTo","search-genre":"genre","search-rating":"rating","search-language":"language","search-sort":"sort"};
+ const key=map[e.target.id];if(!key)return;searchFilters[key]=e.target.value;applyFilter();
+});
 $("#watchlist-open").addEventListener("click",showWatchlist);
 $("#load-more").addEventListener("click",()=>state.currentView==="provider"?loadProviderPage(state.page+1):state.currentView==="search"?search(state.query,state.page+1):state.activeGenre?genreSearch(state.activeGenre,state.page+1):discover(state.currentView,state.page+1));
-$("#filter-bar").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("selected",x===b));applyFilter();});
+$("#filter-bar").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;state.filter=b.dataset.filter;document.querySelectorAll(".filter-chip").forEach(x=>x.classList.toggle("selected",x===b));if(state.currentView==="search")updateSearchUrl(state.query,state.page);applyFilter();});
 $("#provider-kind").addEventListener("change",e=>showProvider(state.providerId,state.providerName,e.target.value,state.providerSort));
 $("#provider-sort").addEventListener("change",e=>showProvider(state.providerId,state.providerName,state.providerKind,e.target.value));
 document.addEventListener("keydown",e=>{if(e.key==="/"&&!["INPUT","TEXTAREA"].includes(document.activeElement.tagName)){e.preventDefault();$("#search-input").focus();}if(e.key==="Escape")closeModal();if((e.key==="Enter"||e.key===" ")&&e.target.matches(".poster-card[data-open]")){e.preventDefault();openDetail(Number(e.target.dataset.open),e.target.dataset.type);}});
@@ -376,4 +466,6 @@ function play(item,season=1,episode=1){
 
 initGlassSelects();
 syncHomeBottomAd();
-loadHome();
+$("#search-filter-controls").hidden=true;
+const hasInitialSearch=restoreSearchFromUrl();
+if(hasInitialSearch){$("#search-filter-controls").hidden=false;syncSearchFilterControls();}else loadHome();
