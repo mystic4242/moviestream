@@ -290,7 +290,7 @@ function filterSearchItems(items){
  return out;
 }
 async function search(query,page=1,options={}){
- query=String(query||"").trim();if(query.length<2)return;document.body.classList.add("ms-search-active");
+ query=String(query||"").trim();if(query.length<2)return;clearTimeout(suggestionDebounce);clearTimeout(searchDebounce);closeSuggestions();document.body.classList.add("ms-search-active");
  state.query=query;state.page=page;state.currentView="search";setSections("search");$("#filter-bar").hidden=false;$("#genre-chips").hidden=true;
  document.body.classList.add("ms-search-active");$("#results-kicker").textContent="FIND YOUR NEXT WATCH";$("#results-title").textContent='Results for “'+query+'”';$("#search-filter-controls").hidden=false;
  updateSearchUrl(query,page);
@@ -307,7 +307,7 @@ async function search(query,page=1,options={}){
  updateNav("search");if(page===1&&!options.noScroll)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function applyFilter(){const items=filterSearchItems(state.lastResults);renderList("#results-grid",items,"Try another title or adjust your filters.");}
-function closeSuggestions(){const box=$("#search-suggestions");if(box){box.hidden=true;box.innerHTML="";}activeSuggestion=-1;}
+function closeSuggestions(){if(suggestionController){suggestionController.abort();suggestionController=null;}const box=$("#search-suggestions");if(box){box.hidden=true;box.innerHTML="";box._items=[];}activeSuggestion=-1;}
 function renderSuggestions(items,query){
  const box=$("#search-suggestions");if(!box)return;activeSuggestion=-1;
  if(!items.length){closeSuggestions();return;}
@@ -354,7 +354,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("[data-close]")||e.target.id==="modal-backdrop"){closeModal();return;}
   if(e.target.closest('[data-modal="about"]')){$("#detail-content").innerHTML=`<div class="about-copy"><span class="eyebrow">THE CREDITS</span><h2>About MovieStream</h2><p>MovieStream is an independent movie discovery interface. Playback is provided by the configured AniMate Embed service.</p><p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p><p>Movie and TV data: <a href="https://www.themoviedb.org" target="_blank" rel="noopener">The Movie Database (TMDB)</a>.</p></div>`;$("#modal-backdrop").hidden=false;return;}
 });
-$("#search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("#search-input").value.trim();closeSuggestions();if(q.length>1)search(q);});
+$("#search-form").addEventListener("submit",e=>{e.preventDefault();const q=$("#search-input").value.trim();clearTimeout(suggestionDebounce);clearTimeout(searchDebounce);closeSuggestions();$("#search-input").blur();if(q.length>1)search(q);});
 $("#search-input").addEventListener("input",e=>{
  const q=e.target.value.trim();clearTimeout(suggestionDebounce);clearTimeout(searchDebounce);
  if(q.length<2){closeSuggestions();return;}
