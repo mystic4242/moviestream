@@ -262,7 +262,7 @@ async function genreSearch(id,page=1){
 }
 let searchController=null, suggestionController=null, searchDebounce=null, suggestionDebounce=null, activeSuggestion=-1;
 const searchCache=new Map();
-const searchFilters={yearFrom:"",yearTo:"",genre:"",rating:"",language:"",sort:"popularity"};
+const searchFilters={yearFrom:"",yearTo:"",genre:"",rating:"",language:"",sort:"relevance"};
 function searchCacheGet(key){if(searchCache.has(key))return searchCache.get(key);try{const raw=sessionStorage.getItem("ms-search:"+key);if(raw){const value=JSON.parse(raw);if(Date.now()-value.at<300000){searchCache.set(key,value.data);return value.data;}}}catch{}return null;}
 function searchCacheSet(key,data){searchCache.set(key,data);if(searchCache.size>20)searchCache.delete(searchCache.keys().next().value);try{sessionStorage.setItem("ms-search:"+key,JSON.stringify({at:Date.now(),data}));}catch{}}
 function updateSearchUrl(query,page=1){const url=new URL(location.href);if(query)url.searchParams.set("s",query);else url.searchParams.delete("s");url.searchParams.set("type",state.filter);if(page>1)url.searchParams.set("page",String(page));else url.searchParams.delete("page");for(const [key,param] of [["yearFrom","year_from"],["yearTo","year_to"],["genre","genre"],["rating","rating"],["language","lang"],["sort","sort"]]){if(searchFilters[key])url.searchParams.set(param,searchFilters[key]);else url.searchParams.delete(param);}history.replaceState({search:true},"",url.pathname+url.search+url.hash);}
@@ -286,7 +286,7 @@ function filterSearchItems(items){
  out=out.filter(x=>{const y=Number(year(x.release_date||x.first_air_date))||0;return (!searchFilters.yearFrom||y>=from)&&(!searchFilters.yearTo||y<=to)&&Number(x.vote_average||0)>=min&&(!searchFilters.language||x.original_language===searchFilters.language)&&(!searchFilters.genre||(x.genre_ids||[]).includes(Number(searchFilters.genre)));});
  if(searchFilters.sort==="rating")out.sort((a,b)=>(b.vote_average||0)-(a.vote_average||0));
  else if(searchFilters.sort==="release")out.sort((a,b)=>String(b.release_date||b.first_air_date||"").localeCompare(String(a.release_date||a.first_air_date||"")));
- else out.sort((a,b)=>(b.popularity||0)-(a.popularity||0));
+ else if(searchFilters.sort==="popularity")out.sort((a,b)=>(b.popularity||0)-(a.popularity||0));
  return out;
 }
 async function search(query,page=1,options={}){
@@ -309,7 +309,7 @@ async function search(query,page=1,options={}){
 function applyFilter(){const items=filterSearchItems(state.lastResults);renderList("#results-grid",items,"Try another title or adjust your filters.");}
 function closeSuggestions(){const box=$("#search-suggestions");if(box){box.hidden=true;box.innerHTML="";}activeSuggestion=-1;}
 function renderSuggestions(items,query){
- const box=$("#search-suggestions");if(!box)return;
+ const box=$("#search-suggestions");if(!box)return;activeSuggestion=-1;
  if(!items.length){closeSuggestions();return;}
  box.innerHTML=items.slice(0,7).map((item,i)=>{const type=typeOf(item),date=item.release_date||item.first_air_date;return '<button type="button" class="search-suggestion" role="option" aria-selected="false" data-suggestion="'+i+'" data-id="'+Number(item.id)+'" data-type="'+type+'"><img src="'+(item.poster_path?img(item.poster_path,"w92"):"")+'" alt="" loading="lazy"><span class="suggestion-copy"><strong>'+safeText(titleOf(item))+'</strong><small>'+year(date)+' · '+(type==="tv"?"TV series":"Movie")+'</small></span><span class="suggestion-arrow">↵</span></button>';}).join("");
  box.hidden=false;box._items=items.slice(0,7);
@@ -331,7 +331,7 @@ function syncSearchFilterControls(){
 function restoreSearchFromUrl(){
  const url=new URL(location.href),q=url.searchParams.get("s")||url.searchParams.get("q")||"";
  const type=url.searchParams.get("type");if(["all","movie","tv"].includes(type))state.filter=type;
- searchFilters.yearFrom=url.searchParams.get("year_from")||"";searchFilters.yearTo=url.searchParams.get("year_to")||"";searchFilters.genre=url.searchParams.get("genre")||"";searchFilters.rating=url.searchParams.get("rating")||"";searchFilters.language=url.searchParams.get("lang")||"";searchFilters.sort=url.searchParams.get("sort")||"popularity";
+ searchFilters.yearFrom=url.searchParams.get("year_from")||"";searchFilters.yearTo=url.searchParams.get("year_to")||"";searchFilters.genre=url.searchParams.get("genre")||"";searchFilters.rating=url.searchParams.get("rating")||"";searchFilters.language=url.searchParams.get("lang")||"";searchFilters.sort=url.searchParams.get("sort")||"relevance";
  const page=Math.max(1,Math.min(20,Number(url.searchParams.get("page"))||1));
  document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("selected",b.dataset.filter===state.filter));syncSearchFilterControls();
  if(q.length>1){$("#search-input").value=q;search(q,1,{noScroll:true}).then(async()=>{for(let p=2;p<=page;p++)await search(q,p,{noScroll:true});});return true;}return false;
