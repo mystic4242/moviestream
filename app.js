@@ -114,23 +114,26 @@ async function showProvider(id,name,kind="movie",sort="popularity.desc"){
 }
 function renderHomeGenres(){const tiles=[["Action",28],["Comedy",35],["Horror",27],["Sci-Fi",878],["Romance",10749],["Animation",16],["Crime",80],["Documentary",99]];const el=$("#home-genre-tiles");if(el)el.innerHTML=tiles.map(x=>"<button class=\"home-genre-tile\" type=\"button\" data-home-genre=\""+x[1]+"\">"+x[0]+"</button>").join("");}
 async function loadHome(){
-  try{
-    const [trending,tv,fresh,rated,kdrama,animated,crime]=await Promise.all([api("/trending/all/week"),api("/tv/popular"),api("/movie/now_playing"),api("/movie/top_rated"),api("/discover/tv?with_original_language=ko&sort_by=popularity.desc&vote_count.gte=50"),api("/discover/movie?with_genres=16&sort_by=popularity.desc"),api("/discover/tv?with_genres=80&sort_by=popularity.desc")]);
-    const trendingItems=(trending.results||[]).filter(x=>x.poster_path),featured=(trending.results||[]).filter(x=>x.backdrop_path&&x.overview);
-    state.featured=(featured.length?featured:trendingItems).slice(0,10);state.featuredIndex=0;renderHero(state.featured[0]);if(state.heroTimer)clearInterval(state.heroTimer);state.heroTimer=setInterval(()=>{if(!document.hidden&&state.currentView==="home")moveHero(1)},6000);
-    renderList("#trending-row",trendingItems.slice(0,18));
-    renderTop10(trendingItems.slice(0,10));
-    renderList("#fresh-row",(fresh.results||[]).filter(x=>x.poster_path).slice(0,16));
-    
-    renderList("#tv-row",(tv.results||[]).filter(x=>x.poster_path).slice(0,16));
-    renderList("#rated-row",(rated.results||[]).filter(x=>x.poster_path).slice(0,16));
-    renderList("#kdrama-row",(kdrama.results||[]).filter(x=>x.poster_path).slice(0,16));
-    renderList("#animated-row",(animated.results||[]).filter(x=>x.poster_path).slice(0,16));
-    renderList("#crime-row",(crime.results||[]).filter(x=>x.poster_path).slice(0,16));
-    loadProviders();renderHomeGenres();renderContinue();
-  }catch(error){showError(error);}
+  state.currentView="home";state.query="";state.page=1;state.filter="all";state.activeGenre=null;
+  document.body.classList.remove("ms-search-active");
+  $("#search-filter-controls").hidden=true;$("#filter-bar").hidden=true;$("#genre-chips").hidden=true;
+  const requests=[api("/trending/all/week"),api("/tv/popular"),api("/movie/now_playing"),api("/movie/top_rated"),api("/discover/tv?with_original_language=ko&sort_by=popularity.desc&vote_count.gte=50"),api("/discover/movie?with_genres=16&sort_by=popularity.desc"),api("/discover/tv?with_genres=80&sort_by=popularity.desc")];
+  const settled=await Promise.allSettled(requests);
+  const data=settled.map(x=>x.status==="fulfilled"?x.value:{results:[]});
+  const [trending,tv,fresh,rated,kdrama,animated,crime]=data;
+  const trendingItems=(trending.results||[]).filter(x=>x.poster_path),featured=(trending.results||[]).filter(x=>x.backdrop_path&&x.overview);
+  if(featured.length||trendingItems.length){state.featured=(featured.length?featured:trendingItems).slice(0,10);state.featuredIndex=0;renderHero(state.featured[0]);if(state.heroTimer)clearInterval(state.heroTimer);state.heroTimer=setInterval(()=>{if(!document.hidden&&state.currentView==="home")moveHero(1)},6000);}
+  else showError(new Error("The catalogue is temporarily unavailable. Please try again."));
+  renderList("#trending-row",trendingItems.slice(0,18),"Trending titles are temporarily unavailable.");
+  renderTop10(trendingItems.slice(0,10));
+  renderList("#fresh-row",(fresh.results||[]).filter(x=>x.poster_path).slice(0,16),"New releases are temporarily unavailable.");
+  renderList("#tv-row",(tv.results||[]).filter(x=>x.poster_path).slice(0,16),"Popular series are temporarily unavailable.");
+  renderList("#rated-row",(rated.results||[]).filter(x=>x.poster_path).slice(0,16),"Top-rated titles are temporarily unavailable.");
+  renderList("#kdrama-row",(kdrama.results||[]).filter(x=>x.poster_path).slice(0,16),"K-dramas are temporarily unavailable.");
+  renderList("#animated-row",(animated.results||[]).filter(x=>x.poster_path).slice(0,16),"Animation is temporarily unavailable.");
+  renderList("#crime-row",(crime.results||[]).filter(x=>x.poster_path).slice(0,16),"Crime series are temporarily unavailable.");
+  loadProviders().catch(()=>{});renderHomeGenres();renderContinue();
 }
-
 function showError(error){$("#hero").classList.remove("skeleton-hero");$("#hero").innerHTML=`<div class="hero-copy"><span class="eyebrow">MOVIESTREAM</span><h1>Your next story is waiting.</h1><p class="hero-description">${safeText(error.message)}</p><button class="secondary-button" id="retry-home">↻ Retry</button></div>`;["#trending-row","#top10-row","#fresh-row","#tv-row","#rated-row","#kdrama-row","#animated-row","#crime-row"].forEach(s=>$(s).innerHTML=`<div class="empty-state"><strong>Catalogue unavailable</strong>Try again in a moment.</div>`);}
 async function renderContinue(){const saved=getHistory();if(!saved.length)return;$("#continue-section").hidden=false;const items=await Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#continue-row",items.filter(Boolean),"Watch a title and it will appear here.");}
 async function openDetail(id,type){try{const item=await api(`/${type}/${id}?append_to_response=credits,videos`);state.currentItem={...item,media_type:type};showDetail(state.currentItem);}catch(error){toast(error.message);}}
@@ -348,7 +351,7 @@ document.addEventListener("click",e=>{
   const heroDot=e.target.closest("[data-hero-index]");if(heroDot){state.featuredIndex=Number(heroDot.dataset.heroIndex);renderHero(state.featured[state.featuredIndex]);return;}
   const provider=e.target.closest("[data-provider]");if(provider){showProvider(Number(provider.dataset.provider),provider.dataset.providerName,$("#provider-home-kind").value,$("#provider-home-sort").value);return;}
   const homeGenre=e.target.closest("[data-home-genre]");if(homeGenre){genreSearch(Number(homeGenre.dataset.homeGenre));return;}
-  const view=e.target.closest("[data-view]");if(view){const v=view.dataset.view;if(v==="watchlist")showWatchlist();else if(v==="history")showHistory();else if(v==="home"){state.currentView="home";setSections("home");updateNav("home");window.scrollTo({top:0,behavior:"smooth"});}else discover(v);return;}
+  const view=e.target.closest("[data-view]");if(view){const v=view.dataset.view;if(v==="watchlist")showWatchlist();else if(v==="history")showHistory();else if(v==="home"){history.replaceState({},"",location.pathname);$("#search-input").value="";closeSuggestions();state.currentView="home";setSections("home");updateNav("home");loadHome();window.scrollTo({top:0,behavior:"smooth"});}else discover(v);return;}
   if(e.target.closest("#hero-prev")){moveHero(-1);return;}if(e.target.closest("#hero-next")){moveHero(1);return;}
   if(e.target.closest("#retry-home")){loadHome();return;}
   if(e.target.closest("[data-close]")||e.target.id==="modal-backdrop"){closeModal();return;}
@@ -454,4 +457,4 @@ $("#search-filter-controls").hidden=true;
 const hasInitialSearch=restoreSearchFromUrl();
 if(hasInitialSearch){$("#search-filter-controls").hidden=false;syncSearchFilterControls();}else loadHome();
 
-window.addEventListener("popstate",()=>{const q=new URL(location.href).searchParams.get("s")||new URL(location.href).searchParams.get("q")||"";if(q.length>1){$("#search-input").value=q;restoreSearchFromUrl();}else{closeSuggestions();document.body.classList.remove("ms-search-active");state.filter="all";document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("selected",b.dataset.filter==="all"));loadHome();}});
+window.addEventListener("popstate",()=>{const q=new URL(location.href).searchParams.get("s")||new URL(location.href).searchParams.get("q")||"";if(q.length>1){$("#search-input").value=q;restoreSearchFromUrl();}else{history.replaceState({},"",location.pathname);$("#search-input").value="";closeSuggestions();document.body.classList.remove("ms-search-active");state.filter="all";document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("selected",b.dataset.filter==="all"));loadHome();}});
