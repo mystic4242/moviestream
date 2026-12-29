@@ -32,6 +32,7 @@ test("worker proxies allowlisted paths with bearer token and safe query params",
     assert.equal(response.status,200);
     assert.match(captured.url,/query=Arrival/);
     assert.match(captured.url,/page=2/);
+    assert.match(captured.url,/include_adult=false/);
     assert.doesNotMatch(captured.url,/evil/);
     assert.equal(captured.options.headers.Authorization,"Bearer server-only-secret");
   } finally { globalThis.fetch = originalFetch; }
