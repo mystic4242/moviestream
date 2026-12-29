@@ -165,10 +165,11 @@ export default {
     const path = url.pathname.slice("/api/tmdb".length);
     if (!ALLOWED.some(pattern => pattern.test(path))) return json({ error: "Endpoint not allowed" }, 404);
     const params = new URLSearchParams();
-    for (const key of ["language", "region", "page", "query", "include_adult", "append_to_response", "with_genres", "with_original_language", "sort_by", "primary_release_year", "first_air_date_year", "vote_count.gte", "watch_region", "with_watch_providers", "with_watch_monetization_types"]) {
+    for (const key of ["language", "region", "page", "query", "append_to_response", "with_genres", "with_original_language", "sort_by", "primary_release_year", "first_air_date_year", "vote_count.gte", "watch_region", "with_watch_providers", "with_watch_monetization_types"]) {
       const value = url.searchParams.get(key);
       if (value !== null) params.set(key, value);
     }
+    if (path.startsWith("/search/")) params.set("include_adult", "false");
     if (params.has("page")) {
       const page = Number(params.get("page"));
       if (!Number.isInteger(page) || page < 1 || page > 500) return json({ error: "Invalid page" }, 400);
