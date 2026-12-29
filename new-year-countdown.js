@@ -1,5 +1,6 @@
 (() => {
   const KEY = "ms-new-year-celebration-dismissed-2027";
+  if (new URLSearchParams(location.search).has("s") || new URLSearchParams(location.search).has("q")) return;
 
   const panel = document.createElement("aside");
   panel.className = "ms-new-year ms-new-year-background";
