@@ -41,10 +41,12 @@
       if (!intro) return;
       intro.hidden = false;
       const finish = () => {
+        window.clearTimeout(failsafe);
         intro.classList.add('is-leaving');
         window.setTimeout(() => { intro.hidden = true; }, 360);
       };
-      window.setTimeout(finish, 1050);
+      window.addEventListener('moviestream:ready', finish, { once: true });
+      const failsafe = window.setTimeout(finish, 9000);
     })();
   </script>
   <noscript><div style="max-width:720px;margin:4rem auto;padding:2rem;color:#f3f7f4;font:16px/1.6 Arial,sans-serif;background:#102019;border-radius:16px"><h1>MovieStream</h1><p>JavaScript is required to browse MovieStream. Please enable JavaScript in your browser and reload this page.</p></div></noscript>
@@ -78,6 +80,8 @@
       <section class="content-section" id="tv-section"><div class="section-heading"><h2><i></i>Shows worth the binge</h2><button type="button" class="text-link" data-view="tv">See all <span>→</span></button></div><div class="poster-row" id="tv-row"></div></section>
       <div class="ad-placement" data-ad-banner aria-label="Advertisement"></div>
       <section class="content-section" id="genre-tiles-section"><div class="section-heading"><div><span class="eyebrow">FIND YOUR MOOD</span><h2><i></i>Pick a genre</h2></div></div><div class="home-genre-tiles" id="home-genre-tiles"></div></section>
+      <details class="home-collections">
+        <summary><span>More to explore</span><small>Curated collections, animation and more</small></summary>
       <section class="content-section" id="rated-section"><div class="section-heading"><h2><i></i>All-time greats</h2><button type="button" class="text-link" data-view="toprated">See all →</button></div><div class="poster-row" id="rated-row"></div></section>
       <section class="content-section" id="kdrama-section"><div class="section-heading"><div><span class="eyebrow">KOREAN SERIES</span><h2><i></i>K-drama corner</h2></div></div><div class="poster-row" id="kdrama-row"></div></section>
       <section class="content-section" id="animated-section"><div class="section-heading"><div><span class="eyebrow">ANIMATION</span><h2><i></i>Animated</h2></div></div><div class="poster-row" id="animated-row"></div></section>
@@ -86,6 +90,7 @@
         <div class="section-heading"><div><span class="eyebrow">JAPANESE ANIMATION</span><h2><i></i>Anime to explore</h2></div><a class="text-link" href="https://anime.movie-stream.site/">Explore all anime <span>→</span></a></div>
         <div class="poster-row" id="anime-home-row"><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div><div class="loading-card"></div></div>
       </section>
+      </details>
       <section class="content-section results-section" id="results-section" hidden><div class="section-heading"><div><span class="eyebrow" id="results-kicker">DISCOVER</span><h2 id="results-title">Explore titles</h2></div></div><div class="provider-controls" id="provider-controls" hidden><span class="provider-active-label" id="provider-active-label">Choose a service above</span><label>Browse <select id="provider-kind"><option value="movie">Movies</option><option value="tv">TV shows</option></select></label><label>Sort by <select id="provider-sort"><option value="popularity.desc">Most popular</option><option value="top_rated">Top rated</option><option value="newest">Newest</option></select></label></div><div class="filter-bar" id="filter-bar"><button type="button" class="filter-chip selected" data-filter="all">All</button><button type="button" class="filter-chip" data-filter="movie">Movies</button><button type="button" class="filter-chip" data-filter="tv">TV shows</button><div class="search-filter-controls" id="search-filter-controls" hidden><label>From <input id="search-year-from" type="number" min="1900" max="2035" placeholder="Year"></label><label>To <input id="search-year-to" type="number" min="1900" max="2035" placeholder="Year"></label><label>Genre <select id="search-genre"><option value="">Any genre</option><option value="28">Action</option><option value="12">Adventure</option><option value="16">Animation</option><option value="35">Comedy</option><option value="80">Crime</option><option value="18">Drama</option><option value="14">Fantasy</option><option value="27">Horror</option><option value="9648">Mystery</option><option value="10749">Romance</option><option value="878">Sci-Fi</option><option value="53">Thriller</option></select></label><label>Min rating <select id="search-rating"><option value="">Any</option><option value="5">5+</option><option value="6">6+</option><option value="7">7+</option><option value="8">8+</option></select></label><label>Language <select id="search-language"><option value="">Any</option><option value="en">English</option><option value="es">Spanish</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="fr">French</option><option value="hi">Hindi</option></select></label><label>Sort <select id="search-sort"><option value="relevance">Best match</option><option value="popularity">Popularity</option><option value="rating">Rating</option><option value="release">Release date</option></select></label></div></div><div class="genre-chips" id="genre-chips" hidden></div><div class="poster-grid" id="results-grid"></div><button type="button" class="load-more" id="load-more" hidden>Load more titles <span>↓</span></button></section>
       <section class="content-section" id="watchlist-section" hidden><div class="section-heading"><h2><i></i>Your Watchlist</h2></div><div class="poster-grid" id="watchlist-grid"></div></section>
       <section class="content-section" id="history-section" hidden><div class="section-heading"><h2><i></i>Recently Watched</h2></div><div class="poster-grid" id="history-grid"></div></section>
