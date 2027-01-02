@@ -86,8 +86,10 @@ export default {
           /^\/at-home\/server\/[0-9a-f-]{36}$/.test(path);
         if (!allowedPath) return json({ error: "Endpoint not allowed" }, 404);
         const params = new URLSearchParams(url.search);
-        params.delete("contentRating[]");
-        params.append("contentRating[]", "safe");
+        if (path === "/manga" || path.endsWith("/feed")) {
+          params.delete("contentRating[]");
+          params.append("contentRating[]", "safe");
+        }
         if (path === "/manga" || path.endsWith("/feed")) {
           const limit = Number(params.get("limit") || 24);
           if (!Number.isInteger(limit) || limit < 1 || limit > 100) return json({ error: "Invalid limit" }, 400);
@@ -109,7 +111,7 @@ export default {
       const headers = securityHeaders(new Headers(asset.headers));
       headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
       headers.set("X-MovieStream-Site", "manga");
-      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
       return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
     }
 
