@@ -11,3 +11,26 @@ body{background:#080b11;color:#f4f6fa}.sidebar{background:#090d14;border-right:1
 @media(max-width:900px){.episode-grid{grid-template-columns:1fr}.episode-card{grid-template-columns:clamp(112px,28vw,170px) minmax(0,1fr)}}
 @media(max-width:760px){.hero{min-height:390px;border-radius:3px}.hero h1{font-size:35px;letter-spacing:-1.2px}.content-section{margin-bottom:30px}.poster-row{gap:11px}.poster-card{width:116px;flex-basis:116px}.modal-close{top:10px;right:10px;width:40px;height:40px}.ms-detail-hero{min-height:480px;padding:24px 18px 34px;background-position:center}.ms-detail-intro h1{font-size:37px;letter-spacing:-1.3px}.ms-detail-intro>p{font-size:13px;line-height:1.7}.ms-detail-meta{gap:9px;font-size:11px}.ms-detail-content{padding:8px 15px 100px}.ms-episode-tools{align-items:stretch;flex-direction:column}.ms-season-label{justify-content:space-between}.ms-season-label select{flex:1;max-width:70%}.episode-card{grid-template-columns:112px minmax(0,1fr);gap:10px;padding:7px}.episode-copy strong{font-size:12px}.episode-copy small{font-size:9px}.ms-selected-episode{align-items:stretch;flex-direction:column}.ms-selected-episode button{width:100%}.ms-episode-nav{justify-content:space-between}.ms-episode-nav>span{width:100%;margin:0}}
 @media(prefers-reduced-motion:reduce){.episode-play,.poster-image img{transition:none}}
+
+
+/* UX refinements: restore the featured carousel's visible arrow controls. */
+#hero .hero-arrow{display:grid!important;place-items:center;position:absolute;z-index:6;width:40px;height:40px;border-radius:50%;font-size:25px;line-height:1;cursor:pointer;pointer-events:auto}
+#hero .hero-arrow.prev{right:68px;left:auto}
+#hero .hero-arrow.next{right:18px;left:auto}
+#hero .hero-arrow:focus-visible{outline:2px solid #e9eef6;outline-offset:3px}
+
+/* Keep secondary homepage collections available without making the landing page endless. */
+.home-collections{margin:0 0 34px;border-top:1px solid rgba(224,234,247,.13)}
+.home-collections>summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:12px 4px;color:#edf2f9;cursor:pointer;list-style:none;font-weight:750}
+.home-collections>summary::-webkit-details-marker{display:none}
+.home-collections>summary::after{content:"+";margin-left:auto;color:#c4cfdd;font-size:22px;font-weight:400}
+.home-collections[open]>summary::after{content:"−"}
+.home-collections>summary small{color:#929eae;font-size:11px;font-weight:500}
+.home-collections>section{margin-top:26px}
+@media(max-width:760px){
+ #hero .hero-arrow{top:12px;width:36px;height:36px}
+ #hero .hero-arrow.prev{right:58px}
+ #hero .hero-arrow.next{right:14px}
+ .home-collections>summary{flex-wrap:wrap;gap:5px 10px}
+ .home-collections>summary small{width:100%;padding-left:0}
+}
