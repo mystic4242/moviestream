@@ -64,6 +64,55 @@ export default {
 
     if (isSensitiveProbePath(url.pathname)) return blockedResponse();
 
+    if (host === "manga.movie-stream.site") {
+      if (url.pathname.startsWith("/api/manga-image")) {
+        if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+        const target = url.searchParams.get("url") || "";
+        let imageUrl;
+        try { imageUrl = new URL(target); } catch { return json({ error: "Invalid image URL" }, 400); }
+        const allowedHost = imageUrl.hostname === "uploads.mangadex.org" || imageUrl.hostname.endsWith(".mangadex.network");
+        if (imageUrl.protocol !== "https:" || !allowedHost || !/^\/(covers|data|data-saver)\//.test(imageUrl.pathname)) return json({ error: "Image host not allowed" }, 403);
+        const image = await fetch(imageUrl.toString(), { headers: { "User-Agent": "MovieStream-Manga/1.0 (+https://manga.movie-stream.site)" } });
+        if (!image.ok) return new Response("Image unavailable", { status: image.status });
+        const headers = securityHeaders(new Headers({ "Content-Type": image.headers.get("Content-Type") || "image/jpeg", "Cache-Control": "public, max-age=3600, s-maxage=86400" }));
+        return new Response(image.body, { status: 200, headers });
+      }
+      if (url.pathname.startsWith("/api/manga/")) {
+        if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+        const path = url.pathname.slice("/api/manga".length);
+        const allowedPath = path === "/manga" || path === "/manga/tag" ||
+          /^\/manga\/[0-9a-f-]{36}$/.test(path) ||
+          /^\/manga\/[0-9a-f-]{36}\/feed$/.test(path) ||
+          /^\/at-home\/server\/[0-9a-f-]{36}$/.test(path);
+        if (!allowedPath) return json({ error: "Endpoint not allowed" }, 404);
+        const params = new URLSearchParams(url.search);
+        params.delete("contentRating[]");
+        params.append("contentRating[]", "safe");
+        if (path === "/manga" || path.endsWith("/feed")) {
+          const limit = Number(params.get("limit") || 24);
+          if (!Number.isInteger(limit) || limit < 1 || limit > 100) return json({ error: "Invalid limit" }, 400);
+          const offset = Number(params.get("offset") || 0);
+          if (!Number.isInteger(offset) || offset < 0 || offset > 10000) return json({ error: "Invalid offset" }, 400);
+        }
+        const upstream = await fetch("https://api.mangadex.org" + path + (params.size ? "?" + params.toString() : ""), {
+          headers: { "Accept": "application/json", "User-Agent": "MovieStream-Manga/1.0 (+https://manga.movie-stream.site)" }
+        });
+        const headers = securityHeaders(new Headers({
+          "Content-Type": upstream.headers.get("Content-Type") || "application/json",
+          "Cache-Control": upstream.ok ? "public, max-age=60, s-maxage=180" : "no-store"
+        }));
+        return new Response(upstream.body, { status: upstream.status, headers });
+      }
+      if (!env.ASSETS) return json({ error: "Static assets unavailable" }, 404);
+      const assetPath = url.pathname === "/" || url.pathname === "/index.html" ? "/manga/index.html" : (url.pathname.startsWith("/manga/") ? url.pathname : "/manga" + url.pathname);
+      const asset = await env.ASSETS.fetch(new Request(new URL(assetPath, request.url), request));
+      const headers = securityHeaders(new Headers(asset.headers));
+      headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+      headers.set("X-MovieStream-Site", "manga");
+      headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+      return new Response(asset.body, { status: asset.status, statusText: asset.statusText, headers });
+    }
+
     if (host === "affiliate.movie-stream.site") {
       if (url.pathname.startsWith("/api/affiliate/")) return handleAffiliateRequest(request, env);
       if (url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);

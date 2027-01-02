@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101014">
+<meta name="description" content="Discover manga on MovieStream Manga. Explore series, search titles and read chapters powered by MangaDex.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://manga.movie-stream.site/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="MovieStream Manga"><meta property="og:title" content="MovieStream Manga — Read your next story"><meta property="og:description" content="Discover manga, explore genres and read chapters on MovieStream Manga."><meta property="og:url" content="https://manga.movie-stream.site/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/manga/favicon.svg" type="image/svg+xml">
+<title>MovieStream Manga — Discover your next story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/manga/styles.css">
+<script type="module" src="/manga/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="MovieStream Manga home"><span class="brand-mark">M</span><span>MovieStream</span><b>MANGA</b></a>
+  <form id="search-form" class="search"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Search manga, authors..." autocomplete="off" aria-label="Search manga"><button>Search</button></form>
+  <a class="switch" href="https://movie-stream.site/">Movies &amp; TV ↗</a>
+</header>
+<main id="app">
+  <section class="hero" id="hero"><div class="hero-copy"><span class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</span><h1>Stories worth<br><em>getting lost in.</em></h1><p>Discover manga from every genre. Find a new favourite and pick up where the story begins.</p><a class="hero-cta" href="#catalogue">Explore manga <span>↗</span></a></div><div class="hero-art" aria-hidden="true"><div class="hero-cover cover-a"></div><div class="hero-cover cover-b"></div><div class="hero-cover cover-c"></div></div></section>
+  <section class="continue-section" id="continue-section" hidden><div class="section-heading"><div><span class="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h2>Continue reading</h2></div></div><div id="continue-grid" class="continue-grid"></div></section>
+  <section class="catalogue" id="catalogue">
+    <div class="section-heading"><div><span class="eyebrow">THE LIBRARY</span><h2 id="catalogue-title">Popular manga</h2><p id="catalogue-subtitle">A few stories to get you started.</p></div><div class="sort-wrap"><label for="sort-select">Sort by</label><select id="sort-select"><option value="followedCount">Most followed</option><option value="latestUploadedChapter">Recently updated</option><option value="createdAt">Recently added</option><option value="relevance">Relevance</option></select></div></div>
+    <div id="genre-list" class="genre-list" aria-label="Manga genres"></div>
+    <div id="manga-grid" class="manga-grid" aria-live="polite"><div class="loading-grid"></div></div>
+    <button id="load-more" class="load-more" hidden>Load more</button>
+  </section>
+  <section id="detail-view" class="detail-view" hidden></section>
+  <section id="reader-view" class="reader-view" hidden></section>
+</main>
+<footer><div class="footer-brand">MovieStream <span>MANGA</span></div><p>Catalogue and chapter data provided by MangaDex. MangaDex is an independent service and is not affiliated with MovieStream.</p><p>Chapter credits belong to the scanlation groups shown with each chapter. Content is filtered to MangaDex's safe rating.</p><a href="https://mangadex.org/" target="_blank" rel="noopener noreferrer">Visit MangaDex ↗</a></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body></html>
