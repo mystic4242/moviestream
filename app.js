@@ -426,6 +426,7 @@ async function loadEpisodes(id,season){
   if(label)label.textContent="Episodes unavailable";
   if(playButton)playButton.disabled=true;
  }
+}
 function renderEpisodeGrid(){
  const grid=$("#episode-grid"),pager=$("#episode-pager"),count=$("#episode-count");if(!grid)return;
  const q=msEpisodeState.query.toLowerCase();
