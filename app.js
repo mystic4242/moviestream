@@ -60,6 +60,7 @@ document.addEventListener("click",event=>{
 });
 
 function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>el.classList.remove("show"),2300);}
+function notifyAppReady(){window.dispatchEvent(new Event("moviestream:ready"));}
 function getWatchlist(){try{return JSON.parse(localStorage.getItem("ms-watchlist")||"[]")}catch{return[]}}
 function saveWatchlist(items){localStorage.setItem("ms-watchlist",JSON.stringify(items.slice(0,100)))}
 function getHistory(){try{return JSON.parse(localStorage.getItem("ms-progress")||"[]")}catch{return[]}}
@@ -75,7 +76,7 @@ function renderHero(item){
   hero.classList.remove("skeleton-hero");
   const thumbs=state.featured.slice(0,5).map((x,i)=>'<button type="button" class="'+(i===state.featuredIndex?"active":"")+'" data-hero-index="'+i+'" aria-label="Feature '+safeText(titleOf(x))+'"><img src="'+img(x.backdrop_path,"w300")+'" alt=""><i></i></button>').join("");
   hero.style.backgroundImage="none";
-  hero.innerHTML='<img class="hero-art" src="'+backdrop+'" alt="" fetchpriority="high"><div class="hero-copy"><span class="eyebrow">FEATURED • '+(type==="tv"?"SERIES":"MOVIE")+'</span><h1>'+safeText(titleOf(item))+'</h1><div class="hero-meta"><span class="rating">★ '+Number(item.vote_average||0).toFixed(1)+'</span><span>'+year(item.release_date||item.first_air_date)+'</span><span>'+(type==="tv"?"TV Series":"Movie")+'</span></div><p class="hero-description">'+safeText(item.overview||"A story worth discovering.")+'</p><div class="hero-actions"><button class="primary-button" data-open="'+id+'" data-type="'+type+'">▶ &nbsp; Watch Now</button><button class="secondary-button hero-save-button '+(saved?'saved':'')+' " data-save="'+id+'" data-type="'+type+'" aria-label="'+(saved?'Remove from My List':'Add to My List')+'" aria-pressed="'+String(saved)+'">'+(saved?'✓  Remove from List':'＋  Add to List')+'</button></div></div><div class="hero-strip">'+thumbs+'</div>';
+  hero.innerHTML='<img class="hero-art" src="'+backdrop+'" alt="" fetchpriority="high"><button type="button" class="hero-arrow prev" id="hero-prev" aria-label="Previous featured title">‹</button><button type="button" class="hero-arrow next" id="hero-next" aria-label="Next featured title">›</button><div class="hero-copy"><span class="eyebrow">FEATURED • '+(type==="tv"?"SERIES":"MOVIE")+'</span><h1>'+safeText(titleOf(item))+'</h1><div class="hero-meta"><span class="rating">★ '+Number(item.vote_average||0).toFixed(1)+'</span><span>'+year(item.release_date||item.first_air_date)+'</span><span>'+(type==="tv"?"TV Series":"Movie")+'</span></div><p class="hero-description">'+safeText(item.overview||"A story worth discovering.")+'</p><div class="hero-actions"><button class="primary-button" data-open="'+id+'" data-type="'+type+'">▶ &nbsp; Watch Now</button><button class="secondary-button hero-save-button '+(saved?'saved':'')+' " data-save="'+id+'" data-type="'+type+'" aria-label="'+(saved?'Remove from My List':'Add to My List')+'" aria-pressed="'+String(saved)+'">'+(saved?'✓  Remove from List':'＋  Add to List')+'</button></div></div><div class="hero-strip">'+thumbs+'</div>';
   const art=hero.querySelector(".hero-art");
   if(art.complete)art.classList.add("ready");else art.addEventListener("load",()=>art.classList.add("ready"),{once:true});
 }
@@ -132,7 +133,7 @@ async function loadHome(){
   renderList("#kdrama-row",(kdrama.results||[]).filter(x=>x.poster_path).slice(0,16),"K-dramas are temporarily unavailable.");
   renderList("#animated-row",(animated.results||[]).filter(x=>x.poster_path).slice(0,16),"Animation is temporarily unavailable.");
   renderList("#crime-row",(crime.results||[]).filter(x=>x.poster_path).slice(0,16),"Crime series are temporarily unavailable.");
-  loadProviders().catch(()=>{});renderHomeGenres();renderContinue();
+  loadProviders().catch(()=>{});renderHomeGenres();renderContinue();notifyAppReady();
 }
 function showError(error){$("#hero").classList.remove("skeleton-hero");$("#hero").innerHTML=`<div class="hero-copy"><span class="eyebrow">MOVIESTREAM</span><h1>Your next story is waiting.</h1><p class="hero-description">${safeText(error.message)}</p><button class="secondary-button" id="retry-home">↻ Retry</button></div>`;["#trending-row","#top10-row","#fresh-row","#tv-row","#rated-row","#kdrama-row","#animated-row","#crime-row"].forEach(s=>$(s).innerHTML=`<div class="empty-state"><strong>Catalogue unavailable</strong>Try again in a moment.</div>`);}
 async function renderContinue(){const saved=getHistory();if(!saved.length)return;$("#continue-section").hidden=false;const items=await Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#continue-row",items.filter(Boolean),"Watch a title and it will appear here.");}
@@ -307,7 +308,7 @@ async function search(query,page=1,options={}){
   state.lastResults=page>1?[...state.lastResults,...(data.results||[])]:sortedSearch(data.results||[],query);
   applyFilter();$("#load-more").hidden=!(data.page<data.total_pages&&page<Math.min(data.total_pages,20));
  }catch(error){if(error.name==="AbortError")return;$("#results-grid").innerHTML='<div class="empty-state">'+safeText(error.message)+'</div>';$("#load-more").hidden=true;}
- updateNav("search");if(page===1&&!options.noScroll)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});
+ updateNav("search");if(page===1&&!options.noScroll)$("#results-section").scrollIntoView({behavior:"smooth",block:"start"});notifyAppReady();
 }
 function applyFilter(){const items=filterSearchItems(state.lastResults);renderList("#results-grid",items,"Try another title or adjust your filters.");}
 function closeSuggestions(){if(suggestionController){suggestionController.abort();suggestionController=null;}const box=$("#search-suggestions");if(box){box.hidden=true;box.innerHTML="";box._items=[];}activeSuggestion=-1;}
@@ -342,7 +343,7 @@ function restoreSearchFromUrl(){
 async function showWatchlist(){state.currentView="watchlist";setSections("watchlist");const saved=getWatchlist();const items=await Promise.all(saved.map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#watchlist-grid",items.filter(Boolean),"Titles you save will appear here.");updateNav("watchlist");$("#watchlist-section").scrollIntoView({behavior:"smooth"});}
 async function showHistory(){state.currentView="history";setSections("history");const items=await Promise.all(getHistory().map(x=>api(`/${x.type}/${x.id}`).then(d=>({...d,media_type:x.type})).catch(()=>null)));renderList("#history-grid",items.filter(Boolean),"Start watching a title and it will appear here.");updateNav("history");$("#history-section").scrollIntoView({behavior:"smooth"});}
 function updateNav(view){document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view||(view==="popular"&&b.dataset.view==="movies")||(view==="toprated"&&b.dataset.view==="trending")));}
-function closeModal(){$("#modal-backdrop").hidden=true;const streamAd=$("#streaming-ad-slot"),anchor=$("#streaming-ad-anchor");$("#player-container")?.replaceChildren();if(streamAd&&anchor)anchor.after(streamAd);syncHomeBottomAd();try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch{}}
+function closeModal(){episodeLoadVersion++;$("#modal-backdrop").hidden=true;const streamAd=$("#streaming-ad-slot"),anchor=$("#streaming-ad-anchor");$("#player-container")?.replaceChildren();if(streamAd&&anchor)anchor.after(streamAd);syncHomeBottomAd();try{if(screen.orientation?.unlock)screen.orientation.unlock();}catch{}}
 
 document.addEventListener("click",e=>{
   const save=e.target.closest("[data-save]");if(save){e.stopPropagation();toggleSave(Number(save.dataset.save),save.dataset.type);return;}
@@ -404,17 +405,27 @@ if(whatsappInvite){
 
 /* Full MovieStream detail and episode experience. */
 let msEpisodeState={itemId:0,season:1,episodes:[],page:1,query:"",selected:1};
+let episodeLoadVersion=0;
 async function loadEpisodes(id,season){
- const grid=$("#episode-grid"),select=$("#season-select");
+ const requestVersion=++episodeLoadVersion,grid=$("#episode-grid"),select=$("#season-select"),playButton=$("#play-selected-episode"),label=$("#selected-episode-label");
  if(grid)grid.innerHTML='<div class="episode-loading">Loading episodes…</div>';
+ if(label)label.textContent="Loading season "+season+"…";
+ if(playButton)playButton.disabled=true;
  try{
   const data=await api("/tv/"+id+"/season/"+season);
+  if(requestVersion!==episodeLoadVersion||!$("#modal-backdrop")||$("#modal-backdrop").hidden)return;
   const episodes=(data.episodes||[]).filter(ep=>Number(ep.episode_number)>0);
-  msEpisodeState={itemId:id,season:season,episodes:episodes,page:1,query:"",selected:Number(episodes[0]?.episode_number||1)};
+  msEpisodeState={itemId:id,season:season,episodes:episodes,page:1,query:"",selected:Number(episodes[0]?.episode_number||0)};
   if(select){const epSelect=$("#episode-select");if(epSelect){epSelect.innerHTML=episodes.map(ep=>'<option value="'+Number(ep.episode_number)+'">Episode '+Number(ep.episode_number)+' · '+safeText(ep.name||"Untitled")+'</option>').join("");refreshGlassSelect(epSelect);}}
+  if(label)label.textContent=episodes.length?"Season "+season+" · Episode "+msEpisodeState.selected:"No episodes available for this season";
+  if(playButton)playButton.disabled=!episodes.length;
   renderEpisodeGrid();
- }catch{if(grid)grid.innerHTML='<div class="episode-empty">Episodes could not be loaded. Try again.</div>';}
-}
+ }catch{
+  if(requestVersion!==episodeLoadVersion)return;
+  if(grid)grid.innerHTML='<div class="episode-empty">Episodes could not be loaded. Try again.</div>';
+  if(label)label.textContent="Episodes unavailable";
+  if(playButton)playButton.disabled=true;
+ }
 function renderEpisodeGrid(){
  const grid=$("#episode-grid"),pager=$("#episode-pager"),count=$("#episode-count");if(!grid)return;
  const q=msEpisodeState.query.toLowerCase();
@@ -434,7 +445,7 @@ function showDetail(item){
  const castHtml=cast.map(person=>'<button class="cast-card" type="button" data-person="'+Number(person.id)+'"><span class="cast-photo">'+(img(person.profile_path,"w185")?'<img loading="lazy" src="'+img(person.profile_path,"w185")+'" alt="">':'')+'</span><strong>'+safeText(person.name||"Cast member")+'</strong><span>'+safeText(person.character||"")+'</span></button>').join("");
  const videos=item.videos?.results||[],trailer=videos.find(v=>v.site==="YouTube"&&v.key&&/^[A-Za-z0-9_-]{6,}$/.test(v.key)&&v.type==="Trailer");
  const seasonOptions=seasons.map(s=>'<option value="'+Number(s.season_number)+'">'+safeText(s.name||("Season "+s.season_number))+'</option>').join("");
- content.innerHTML='<div class="ms-detail-hero" style="'+(backdrop?'--detail-backdrop:url('+backdrop+')':'')+'"><div class="ms-detail-hero-shade"></div><div class="ms-detail-intro"><span class="eyebrow">'+(type==="tv"?"SERIES":"MOVIE")+' · MOVIESTREAM</span><h1>'+safeText(titleOf(item))+'</h1><div class="ms-detail-meta"><span class="rating">★ '+Number(item.vote_average||0).toFixed(1)+'</span><span>'+year(item.release_date||item.first_air_date)+'</span><span>'+(type==="tv"?Number(item.number_of_seasons||seasons.length)+' seasons':(item.runtime?Number(item.runtime)+' min':'Feature film'))+'</span><span>'+safeText((item.genres||[]).slice(0,3).map(g=>g.name).join(" · "))+'</span></div><p>'+safeText(item.overview||"Discover the story.")+'</p><div class="ms-detail-actions"><button class="primary-button" id="start-play">▶ '+(type==="tv"?"Watch episode":"Watch now")+'</button><button class="secondary-button" id="detail-save">'+(saved?"✓ In My List":"+ Add to My List")+'</button>'+(trailer?'<button class="secondary-button" id="play-trailer" data-trailer-key="'+trailer.key+'">Watch trailer</button>':'')+'</div></div></div><div class="ms-detail-content">'+(type==="tv"?'<section class="ms-episodes-section"><div class="ms-section-heading"><div><span class="eyebrow">THE COMPLETE GUIDE</span><h2>Episodes</h2></div><span id="episode-count" class="ms-episode-count">Loading…</span></div><div class="ms-episode-tools"><label class="ms-season-label">Season <select id="season-select" aria-label="Season">'+(seasonOptions||'<option value="1">Season 1</option>')+'</select></label><input id="episode-search" type="search" placeholder="Search episodes…" aria-label="Search episodes"></div><div id="episode-grid" class="episode-grid"></div><div id="episode-pager" class="episode-pager"></div><div class="ms-selected-episode"><span id="selected-episode-label">Choose an episode</span><button type="button" class="primary-button" id="play-selected-episode">▶ Play episode</button></div></section>':'')+'<div id="player-container"></div><section id="player-recommendations" class="player-recommendations" hidden><div class="section-heading"><h3><i></i>Recommended for you</h3><span class="recommendation-note">More stories to explore</span></div><div class="poster-row" id="player-recommendation-row"></div></section>'+(cast.length?'<section class="detail-cast"><div class="detail-subheading"><h3>Cast</h3><span>Explore the people behind the story</span></div><div class="cast-row">'+castHtml+'</div><section id="person-profile" class="person-profile" hidden></section></section>':'')+'</div>';
+ content.innerHTML='<div class="ms-detail-hero" style="'+(backdrop?'--detail-backdrop:url('+backdrop+')':'')+'"><div class="ms-detail-hero-shade"></div><div class="ms-detail-intro"><span class="eyebrow">'+(type==="tv"?"SERIES":"MOVIE")+' · MOVIESTREAM</span><h1>'+safeText(titleOf(item))+'</h1><div class="ms-detail-meta"><span class="rating">★ '+Number(item.vote_average||0).toFixed(1)+'</span><span>'+year(item.release_date||item.first_air_date)+'</span><span>'+(type==="tv"?Number(item.number_of_seasons||seasons.length)+' seasons':(item.runtime?Number(item.runtime)+' min':'Feature film'))+'</span><span>'+safeText((item.genres||[]).slice(0,3).map(g=>g.name).join(" · "))+'</span></div><p>'+safeText(item.overview||"Discover the story.")+'</p><div class="ms-detail-actions"><button class="primary-button" id="start-play">▶ '+(type==="tv"?"Watch episode":"Watch now")+'</button><button class="secondary-button" id="detail-save">'+(saved?"✓ In My List":"+ Add to My List")+'</button>'+(trailer?'<button class="secondary-button" id="play-trailer" data-trailer-key="'+trailer.key+'">Watch trailer</button>':'')+'</div></div></div><div class="ms-detail-content">'+(type==="tv"?'<section class="ms-episodes-section"><div class="ms-section-heading"><div><span class="eyebrow">THE COMPLETE GUIDE</span><h2>Episodes</h2></div><span id="episode-count" class="ms-episode-count">Loading…</span></div><div class="ms-episode-tools"><label class="ms-season-label">Season <select id="season-select" aria-label="Season">'+(seasonOptions||'<option value="1">Season 1</option>')+'</select></label><input id="episode-search" type="search" placeholder="Search episodes…" aria-label="Search episodes"></div><div id="episode-grid" class="episode-grid"></div><div id="episode-pager" class="episode-pager"></div><div class="ms-selected-episode"><span id="selected-episode-label">Loading episodes…</span><button type="button" class="primary-button" id="play-selected-episode" disabled>▶ Play episode</button></div></section>':'')+'<div id="player-container"></div><section id="player-recommendations" class="player-recommendations" hidden><div class="section-heading"><h3><i></i>Recommended for you</h3><span class="recommendation-note">More stories to explore</span></div><div class="poster-row" id="player-recommendation-row"></div></section>'+(cast.length?'<section class="detail-cast"><div class="detail-subheading"><h3>Cast</h3><span>Explore the people behind the story</span></div><div class="cast-row">'+castHtml+'</div><section id="person-profile" class="person-profile" hidden></section></section>':'')+'</div>';
  $("#modal-backdrop").hidden=false;syncHomeBottomAd();
  $("#detail-save").addEventListener("click",()=>{toggleSave(id,type);$("#detail-save").textContent=getWatchlist().some(x=>x.id===id&&x.type===type)?"✓ In My List":"+ Add to My List";});
  content.querySelectorAll("[data-person]").forEach(b=>b.addEventListener("click",()=>loadPersonProfile(Number(b.dataset.person))));
@@ -442,9 +453,9 @@ function showDetail(item){
  if(type==="tv"){
   const season=$("#season-select");season.addEventListener("change",e=>loadEpisodes(id,Number(e.target.value)));
   $("#episode-search").addEventListener("input",e=>{msEpisodeState.query=e.target.value;msEpisodeState.page=1;renderEpisodeGrid();});
-  $("#episode-grid").addEventListener("click",e=>{const b=e.target.closest("[data-episode]");if(!b)return;msEpisodeState.selected=Number(b.dataset.episode);$("#selected-episode-label").textContent="Season "+msEpisodeState.season+" · Episode "+msEpisodeState.selected;renderEpisodeGrid();});
+  $("#episode-grid").addEventListener("click",e=>{const b=e.target.closest("[data-episode]");if(!b)return;msEpisodeState.selected=Number(b.dataset.episode);$("#selected-episode-label").textContent="Season "+msEpisodeState.season+" · Episode "+msEpisodeState.selected;$("#play-selected-episode").disabled=false;renderEpisodeGrid();});
   $("#episode-pager").addEventListener("click",e=>{const b=e.target.closest("[data-episode-page]");if(!b)return;msEpisodeState.page=Number(b.dataset.episodePage);renderEpisodeGrid();});
-  const playSelected=()=>play(item,msEpisodeState.season,msEpisodeState.selected);
+  const playSelected=()=>{if(msEpisodeState.itemId===id&&msEpisodeState.selected>0)play(item,msEpisodeState.season,msEpisodeState.selected);};
   $("#start-play").addEventListener("click",playSelected);$("#play-selected-episode").addEventListener("click",playSelected);
   loadEpisodes(id,Number(season.value||1));
  }else $("#start-play").addEventListener("click",()=>play(item));
